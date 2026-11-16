@@ -48,13 +48,15 @@ export function TheaterPanel({
     <div className="fn-stack">
       <Card title="1. Cerita">
         <div className="fn-stack" style={{ gap: 'var(--fn-space-3)' }}>
-          <textarea
-            className="fn-textarea fn-textarea--tall"
-            value={raw}
-            onChange={(e) => onRawChange(e.target.value)}
-            placeholder="Tempel cerita lengkap. AI memetakan scene, tokoh, dan siapa mengucapkan apa; setelah itu Anda mengatur suara tiap tokoh."
-            aria-label="Cerita untuk mode teater"
-          />
+          <Field label="Cerita" htmlFor="theater-raw">
+            <textarea
+              id="theater-raw"
+              className="fn-textarea fn-textarea--tall"
+              value={raw}
+              onChange={(e) => onRawChange(e.target.value)}
+              placeholder="Tempel cerita lengkap. AI memetakan scene, tokoh, dan siapa mengucapkan apa; setelah itu Anda mengatur suara tiap tokoh."
+            />
+          </Field>
           <div className="fn-row">
             <label className="fn-row" style={{ gap: 'var(--fn-space-2)', fontSize: 'var(--fn-text-sm)' }}>
               <input type="checkbox" checked={useAi} onChange={(e) => onUseAiChange(e.target.checked)} />

@@ -546,10 +546,11 @@ def _synth_supertonic(text, voice_id, speed):
     for lang, span in cleaner.split_language_spans(text):
         wav, _ = tts.synthesize(
             text=span, lang=lang, voice_style=style, total_steps=8,
-            speed=max(0.7, min(1.4, speed)), silence_duration=0.25,
+            speed=max(0.7, min(1.4, speed)), silence_duration=0.1,
         )
         wav = wav[0] if wav.ndim > 1 else wav
-        chunks += [np.asarray(wav, dtype=np.float32), gap]
+        wav = _trim_edges(np.asarray(wav, dtype=np.float32), tts.sample_rate)
+        chunks += [wav, gap]
     return np.concatenate(chunks[:-1]), tts.sample_rate
 
 
@@ -557,6 +558,11 @@ def _synth_supertonic(text, voice_id, speed):
 # bicara (kalimat berujung ocehan) dan memuat sampel sangat lambat; 20 detik pun masih menurunkan keterbacaan
 # (WER 28,6% vs 2-8% pada potongan 12 detik, diukur dengan Whisper). Pakai potongan paling "bersuara".
 POCKET_REF_SECONDS = float(os.environ.get("POCKET_REF_SECONDS", "12"))
+# Jeda eksplisit [jeda N] dipersingkat untuk Pocket-TTS: jeda AI 1-1,5 detik terasa seperti audio berhenti.
+POCKET_PAUSE_SCALE = float(os.environ.get("POCKET_PAUSE_SCALE", "0.6"))
+# Supertonic sudah menambah hening alami dari tanda baca; [jeda] AI yang panjang membuat narasi terasa putus-putus.
+# Default 0 = abaikan [jeda N]; set 1 untuk menghormati durasi persis.
+SUPERTONIC_PAUSE_SCALE = float(os.environ.get("SUPERTONIC_PAUSE_SCALE", "0"))
 
 
 def _pocket_reference(path):
@@ -589,8 +595,8 @@ def _pocket_reference(path):
     return out
 
 
-def _trim_edges(wav, sr, pad=0.08):
-    """Buang hening di awal/akhir hasil satu segmen. Sisakan sedikit ekor napas agar sambungan tidak terputus."""
+def _trim_edges(wav, sr, pad=0.04):
+    """Buang hening di awal/akhir hasil satu segmen (Pocket/Supertonic membawa hening sendiri)."""
     wav = np.asarray(wav, dtype=np.float32)
     if wav.ndim > 1:
         wav = wav.mean(axis=1)
@@ -605,25 +611,6 @@ def _trim_edges(wav, sr, pad=0.08):
     a = max(0, int(voiced[0] * frame - pad * sr))
     b = min(len(wav), int((voiced[-1] + 1) * frame + pad * sr))
     return wav[a:b]
-
-
-def _fade_edges(wav, sr, ms=8):
-    """Beri fade-in/out pendek supaya sambungan antar potong tidak berbunyi klik atau patah."""
-    n = min(len(wav) // 2, max(1, int(sr * ms / 1000)))
-    if n < 2:
-        return wav
-    ramp = np.linspace(0.0, 1.0, n, dtype=np.float32)
-    wav = wav.copy()
-    wav[:n] *= ramp
-    wav[-n:] *= ramp[::-1]
-    return wav
-
-
-def _gap_after(seg, sr):
-    """Jeda antar segmen menurut tanda baca penutupnya (akhir kalimat sedikit lebih panjang daripada koma)."""
-    end = seg.rstrip()[-1:] if seg.strip() else ""
-    sec = 0.24 if end in ".!?…" else 0.10 if end in ",;:" else 0.06
-    return np.zeros(int(sr * sec), dtype=np.float32)
 
 
 def _synth_pocket(text, voice_id):
@@ -642,27 +629,25 @@ def _synth_pocket(text, voice_id):
         pocket_state_suara[key] = m.get_state_for_audio_prompt(_pocket_reference(v_path))
     st = pocket_state_suara[key]
 
-    # Model Indonesia tak bisa membaca Inggris: pakai ejaan lisan Indonesia
+    # Model Indonesia tak bisa membaca Inggris/angka: pakai ejaan lisan Indonesia
+    text = cleaner.spell_numbers_id(text)
     text = cleaner.respell_loanwords(text)
     text = text.replace('"', "").replace("“", "").replace("”", "")   # tanda kutip mengacaukan pembacaan Pocket-TTS
-    audio = []
-    for i, seg in enumerate(cleaner.split_into_segments(text, max_chars=90)):
-        seg = seg.strip()
-        if not seg:
-            continue
-        tmp_seg = f"/tmp/pocket_seg_{i}_{os.getpid()}.wav"
-        try:
-            stream_audio_chunks(tmp_seg, m.generate_audio_stream(st, seg), pocket_sr)
-            d_seg, _ = sf.read(tmp_seg)
-        finally:
-            if os.path.exists(tmp_seg):
-                os.remove(tmp_seg)
-        d_seg = _trim_edges(d_seg, pocket_sr)
-        if len(d_seg) > 0:
-            audio += [_fade_edges(d_seg, pocket_sr), _gap_after(seg, pocket_sr)]
-    if not audio:
+
+    # Biarkan Pocket-TTS memecah kalimat sendiri (split_into_best_sentences).
+    # Memotong per 90 karakter di sini membuat prosodi reset di tiap potongan dan
+    # menambah jeda buatan -> audio terdengar putus-putus.
+    tmp = f"/tmp/pocket_{os.getpid()}.wav"
+    try:
+        stream_audio_chunks(tmp, m.generate_audio_stream(st, text), pocket_sr)
+        wav, _ = sf.read(tmp)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    wav = _trim_edges(wav, pocket_sr)
+    if len(wav) == 0:
         raise RuntimeError("Gagal sintesis audio.")
-    return np.concatenate(audio[:-1]), pocket_sr
+    return wav, pocket_sr
 
 
 # Pengali kecepatan baca per emosi (Supertonic/Pocket-TTS punya kontrol emosi terbatas, jadi ekspresi lewat tempo + jeda)
@@ -690,11 +675,16 @@ def _change_speed(wav, factor):
 
 def synthesize_text(engine, cleaned, voice_id, speed, emotion="netral", style=None, pitch=0.0):
     """
-    Sintesis teks bersih -> (wav float, sample_rate). Penanda [jeda N] menjadi hening; penanda
-    [emosi X] mengatur tempo baca (Supertonic dan Pocket-TTS; Pocket-TTS lewat resampling).
+    Sintesis teks bersih -> (wav float, sample_rate). Penanda [jeda N] menjadi hening
+    (kecuali Supertonic: default diabaikan); [emosi X] mengatur tempo baca (Supertonic).
     """
     out, sr = [], None
     emotion = cleaner.norm_emotion(emotion)
+    # Supertonic default: buang penanda jeda sebelum sintesis supaya kalimat tidak dipecah
+    # menjadi beberapa panggilan model (tiap panggilan menambah hening ekor sendiri).
+    if engine == "supertonic" and SUPERTONIC_PAUSE_SCALE <= 0:
+        cleaned = re.sub(r"\[jeda\s+[0-9]+(?:[.,][0-9]+)?\]", " ", cleaned)
+        cleaned = re.sub(r"\n\s*\n+", "\n", cleaned)
     for kind, val in cleaner.split_directives(cleaned):
         if kind == "emotion":
             emotion = val
@@ -702,7 +692,12 @@ def synthesize_text(engine, cleaned, voice_id, speed, emotion="netral", style=No
         if kind == "pause":
             if sr is None:
                 sr = {"supertonic": 44100, "pocket_tts": pocket_sr, "gemini_tts": 24000, "gemini_gw": 24000}.get(engine, 24000)
-            out.append(np.zeros(int(sr * val), dtype=np.float32))
+            sec = val
+            if engine == "pocket_tts":
+                sec *= POCKET_PAUSE_SCALE
+            elif engine == "supertonic":
+                sec *= SUPERTONIC_PAUSE_SCALE
+            out.append(np.zeros(int(sr * sec), dtype=np.float32))
             continue
         if engine == "supertonic":
             wav, sr_new = _synth_supertonic(val, voice_id, speed * EMOTION_SPEED.get(emotion, 1.0))

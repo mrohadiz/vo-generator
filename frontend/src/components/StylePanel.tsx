@@ -53,6 +53,22 @@ export function StylePanel({
   const [copied, setCopied] = useState(false);
   const [render, setRender] = useState<StyleRenderJob | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  // Rekomendasi baru mengembalikan pilihan ke gaya utama dan membuang pratinjau lama.
+  useEffect(() => {
+    setSelected(rec?.pick ?? null);
+    setRender(null);
+    setRenderError(null);
+    setCopied(false);
+  }, [rec]);
+
+  function choose(slug: string) {
+    setSelected(slug);
+    setRender(null);
+    setRenderError(null);
+    setCopied(false);
+  }
 
   // Pantau job render selama masih berjalan; berhenti sendiri saat selesai atau gagal.
   useEffect(() => {
@@ -70,10 +86,10 @@ export function StylePanel({
   }, [render]);
 
   async function renderPreview() {
-    if (!rec) return;
+    if (!pick) return;
     setRenderError(null);
     try {
-      const r = await api.renderStyle(rec.pick);
+      const r = await api.renderStyle(pick.slug);
       setRender(r.job);
     } catch (e) {
       setRenderError(e instanceof Error ? e.message : 'Render pratinjau gagal dimulai.');
@@ -81,9 +97,9 @@ export function StylePanel({
   }
 
   async function copySlug() {
-    if (!rec) return;
+    if (!pick) return;
     try {
-      await navigator.clipboard.writeText(rec.pick);
+      await navigator.clipboard.writeText(pick.slug);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -91,9 +107,10 @@ export function StylePanel({
     }
   }
 
-  const pick = rec?.recommended[0] ?? null;
+  const pick =
+    rec?.recommended.find((r) => r.slug === selected) ?? rec?.recommended[0] ?? null;
   const autoPicked = rec?.model === 'tanpa-ai';
-  const active = render && rec && render.slug === rec.pick ? render : null;
+  const active = render && pick && render.slug === pick.slug ? render : null;
   const rendering = active?.status === 'queued' || active?.status === 'running';
 
   return (
@@ -136,11 +153,11 @@ export function StylePanel({
           </div>
 
           <div className="rounded-[var(--fn-radius-sm)] border border-fn-border bg-fn-surface-sunken p-3">
-            <Thumb slug={rec.pick} name={rec.pick_name} />
+            <Thumb slug={pick.slug} name={pick.name} />
             <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <p className="fn-kicker" style={{ marginBottom: 2 }}>
-                  Gaya utama
+                  Gaya dipilih
                 </p>
                 <p
                   style={{
@@ -150,10 +167,10 @@ export function StylePanel({
                     lineHeight: 1.2,
                   }}
                 >
-                  {rec.pick_name}
+                  {pick.name}
                 </p>
                 <p className="fn-meta" style={{ marginTop: 2 }}>
-                  <code>{rec.pick}</code>
+                  <code>{pick.slug}</code>
                   {pick.category ? ` · ${pick.category}` : ''} · kecocokan {pick.fit}/100
                 </p>
               </div>
@@ -246,30 +263,37 @@ export function StylePanel({
           {rec.recommended.length > 1 ? (
             <div>
               <p className="fn-kicker" style={{ marginBottom: 'var(--fn-space-2)' }}>
-                Cadangan
+                Gaya lain
               </p>
               <div className="fn-stack" style={{ gap: 'var(--fn-space-2)' }}>
-                {rec.recommended.slice(1).map((alt) => (
-                  <div
-                    key={alt.slug}
-                    className="flex flex-wrap items-start gap-3 rounded-[var(--fn-radius-sm)] border border-fn-border p-2"
-                  >
-                    <div style={{ width: '7rem', flex: '0 0 auto' }}>
-                      <Thumb slug={alt.slug} name={alt.name} />
-                    </div>
-                    <div style={{ flex: '1 1 12rem', minWidth: '10rem' }}>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span style={{ fontWeight: 'var(--fn-weight-medium)' }}>{alt.name}</span>
-                        <span className="fn-meta">
-                          <code>{alt.slug}</code> · {alt.fit}/100
-                        </span>
+                {rec.recommended
+                  .filter((alt) => alt.slug !== pick.slug)
+                  .map((alt) => (
+                    <div
+                      key={alt.slug}
+                      className="flex flex-wrap items-start gap-3 rounded-[var(--fn-radius-sm)] border border-fn-border p-2"
+                    >
+                      <div style={{ width: '7rem', flex: '0 0 auto' }}>
+                        <Thumb slug={alt.slug} name={alt.name} />
                       </div>
-                      <p className="fn-meta" style={{ margin: '2px 0 0' }}>
-                        {alt.why}
-                      </p>
+                      <div style={{ flex: '1 1 12rem', minWidth: '10rem' }}>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span style={{ fontWeight: 'var(--fn-weight-medium)' }}>{alt.name}</span>
+                          <span className="fn-meta">
+                            <code>{alt.slug}</code> · {alt.fit}/100
+                          </span>
+                        </div>
+                        <p className="fn-meta" style={{ margin: '2px 0 0' }}>
+                          {alt.why}
+                        </p>
+                        <div className="mt-2">
+                          <Button variant="secondary" size="sm" onClick={() => choose(alt.slug)}>
+                            Pilih gaya ini
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
               </div>
             </div>
           ) : null}

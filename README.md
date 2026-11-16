@@ -80,6 +80,8 @@ Hanya variabel di bawah ini yang dibaca aplikasi; variabel lain di `.env` tidak 
 | `GEMINI_TTS_MODEL`, `GEMINI_TTS_RPM`, `GEMINI_TTS_TEMPERATURE`, `GEMINI_TTS_ROUTE` | Pengaturan Gemini TTS: model (`gemini-3.8-flash-tts`), batas panggilan/menit (4), temperature (0,8), urutan jalur (`direct,omniroute`) |
 | `HF_TOKEN`, `DRAMA3_URL` | Drama 3 di Space Hugging Face milik sendiri |
 | `POCKET_REF_SECONDS`, `POCKET_EOS_THRESHOLD` | Pocket-TTS: panjang referensi (12) dan eos-threshold (-6,0) |
+| `POCKET_PAUSE_SCALE` | Pocket-TTS: pengali jeda `[jeda N]` (default 0,6; set 1 untuk durasi persis) |
+| `SUPERTONIC_PAUSE_SCALE` | Supertonic: pengali jeda `[jeda N]` (default 0 = abaikan; set 1 untuk durasi persis) |
 | `PIXABAY_API` | Pencarian B-roll untuk proyek video |
 
 Urutan penyedia AI: model utama OmniRoute → cadangan OmniRoute → Gemini langsung → **aturan generik tanpa AI**.
@@ -98,8 +100,9 @@ Hasil AI ditolak (pindah ke berikutnya) bila mengubah atau menghilangkan naskah 
 Kecepatan adalah ukuran kasar di mesin pengembangan, bukan jaminan.
 
 ### Supertonic
-Emosi hanya mengatur **tempo baca** (sedih/berbisik lebih pelan, takut/senang lebih cepat) dan jeda; model terbuka ini tidak
-punya kontrol emosi, dan tag ekspresi `<laugh>`/`<sigh>` terbaca sebagai kata (sudah diuji). Kata Inggris dibaca dengan
+Emosi hanya mengatur **tempo baca** (sedih/berbisik lebih pelan, takut/senang lebih cepat); model terbuka ini tidak
+punya kontrol emosi, dan tag ekspresi `<laugh>`/`<sigh>` terbaca sebagai kata (sudah diuji). `[jeda N]` diabaikan secara
+default agar tidak putus-putus; set `SUPERTONIC_PAUSE_SCALE=1` bila ingin menghormatinya. Kata Inggris dibaca dengan
 model bahasa Inggris.
 
 **Suara kloning (eksperimental).** Bobot terbuka Supertonic tidak punya *speaker encoder*, tetapi ada pipeline komunitas
@@ -123,8 +126,8 @@ rekomendasi AI karena karakter timbrenya tidak bisa dinilai dari teks — pilih 
   detik paling "bersuara" (salinan di `suara-kloning/_cache/`, berkas asli tidak diubah). Referensi panjang merusak hasil:
   ±60 detik membuat model tak pernah berhenti bicara; 20 detik pun menurunkan keterbacaan (diukur Whisper pada teks
   yang sama: WER 28,6% pada 20 detik vs 2–8% pada 12 detik).
-- Kata Inggris diganti ejaan lisan (`LOANWORD_RESPELL` di `cleaner.py`, kamus terbatas), tanda kutip dibuang, jeda antar
-  segmen mengikuti tanda baca.
+- Kata Inggris diganti ejaan lisan (`LOANWORD_RESPELL` di `cleaner.py`, kamus terbatas), tanda kutip dibuang. Model
+  memecah kalimat sendiri; `[jeda N]` tetap dihormati dan diskalakan `POCKET_PAUSE_SCALE` (default 0,6).
 
 ### Gemini TTS
 - Suara favorit **Zubenelgenubi** (default); lainnya Zali, Riko, Sami, Enzo, Achird, Kore, Puck, Charon, Aoede (semua

@@ -37,15 +37,17 @@ export function ScenePanel({
     <div className="fn-stack">
       <Card title="1. Naskah dengan scene">
         <div className="fn-stack" style={{ gap: 'var(--fn-space-3)' }}>
-          <textarea
-            className="fn-textarea fn-textarea--tall"
-            value={sceneRaw}
-            onChange={(e) => onSceneRawChange(e.target.value)}
-            placeholder={
-              'Tempel 3–5 scene sekaligus. Pisahkan dengan baris kosong, atau baris “Scene 1”, “---”, atau “***”.\n\nScene 1\nBagi jutaan pasang mata…\n\nScene 2\nJauh sebelum ia dipanggil…'
-            }
-            aria-label="Naskah dengan scene"
-          />
+          <Field label="Naskah dengan scene" htmlFor="scene-raw">
+            <textarea
+              id="scene-raw"
+              className="fn-textarea fn-textarea--tall"
+              value={sceneRaw}
+              onChange={(e) => onSceneRawChange(e.target.value)}
+              placeholder={
+                'Tempel 3–5 scene sekaligus. Pisahkan dengan baris kosong, atau baris “Scene 1”, “---”, atau “***”.\n\nScene 1\nBagi jutaan pasang mata…\n\nScene 2\nJauh sebelum ia dipanggil…'
+              }
+            />
+          </Field>
 
           <Field
             label={`Gabung paragraf jadi scene ±${groupWords} kata`}

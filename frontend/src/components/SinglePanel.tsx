@@ -41,15 +41,17 @@ export function SinglePanel({
         }
       >
         <div className="fn-stack" style={{ gap: 'var(--fn-space-3)' }}>
-          <textarea
-            className="fn-textarea fn-textarea--tall"
-            value={rawText}
-            onChange={(e) => onRawChange(e.target.value)}
-            placeholder={
-              'Tempelkan naskah narasi mentah di sini…\n\nContoh:\nDi dunia yang diliputi bintang khayal, kabut imajinasi, nama-nama dan impian, tak semua kenyataan lahir dari bayangan.'
-            }
-            aria-label="Naskah mentah"
-          />
+          <Field label="Naskah mentah" htmlFor="raw-text">
+            <textarea
+              id="raw-text"
+              className="fn-textarea fn-textarea--tall"
+              value={rawText}
+              onChange={(e) => onRawChange(e.target.value)}
+              placeholder={
+                'Tempelkan naskah narasi mentah di sini…\n\nContoh:\nDi dunia yang diliputi bintang khayal, kabut imajinasi, nama-nama dan impian, tak semua kenyataan lahir dari bayangan.'
+              }
+            />
+          </Field>
           <div className="fn-row">
             <Button onClick={onClean} disabled={cleaning || !rawText.trim()}>
               {cleaning ? 'Membersihkan…' : 'Cek & bersihkan teks'}

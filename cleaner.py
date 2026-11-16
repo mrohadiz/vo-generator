@@ -52,6 +52,8 @@ LOANWORD_RESPELL = {
     "mindset": "maindset", "workshop": "werkshop", "love": "lav", "time": "taim",
     "email": "imel", "link": "link", "marketing": "markéting", "customer": "kastomer",
     "service": "servis", "support": "seporte", "growth": "growt", "hacker": "heker",
+    "authority": "otoriti", "score": "skor", "percent": "persen", "tiktok": "tik tok",
+    "view": "fiu", "views": "fiuz", "ai": "ei ai",
     "the": "de", "and": "en", "you": "yu", "your": "yor", "we": "wi", "with": "wit",
     "of": "ov", "to": "tu", "this": "dis", "that": "det", "my": "mai", "are": "ar",
 }
@@ -96,6 +98,98 @@ def respell_loanwords(text: str) -> str:
     def sub(m):
         return LOANWORD_RESPELL.get(m.group(0).lower(), m.group(0))
     return re.sub(r"[A-Za-z]+", sub, text)
+
+
+_UNITS_ID = ("nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan")
+_SCALES_ID = ("", "ribu", "juta", "miliar", "triliun", "kuadriliun")
+_NUMBER_RE = re.compile(r"(?<![\w.,])([+-]?)(\d(?:[\d.,]*\d)?)(?![\w])")
+
+
+def _three_digits_id(n: int) -> str:
+    """0-999 -> kata bahasa Indonesia ('seratus dua puluh tiga')."""
+    parts = []
+    if n >= 100:
+        h, n = divmod(n, 100)
+        parts.append("seratus" if h == 1 else f"{_UNITS_ID[h]} ratus")
+    if n >= 20:
+        t, n = divmod(n, 10)
+        parts.append(f"{_UNITS_ID[t]} puluh")
+    elif n == 10:
+        parts.append("sepuluh")
+        n = 0
+    elif n == 11:
+        parts.append("sebelas")
+        n = 0
+    elif n > 11:
+        parts.append(f"{_UNITS_ID[n - 10]} belas")
+        n = 0
+    if n:
+        parts.append(_UNITS_ID[n])
+    return " ".join(parts)
+
+
+def _int_words_id(n: int) -> str:
+    """Bilangan bulat -> kata ('seribu dua ratus')."""
+    if n == 0:
+        return "nol"
+    groups, i = [], 0
+    while n > 0:
+        n, g = divmod(n, 1000)
+        if g:
+            if i == 1 and g == 1:
+                words = "seribu"
+            else:
+                words = _three_digits_id(g)
+                if i:
+                    words += " " + (_SCALES_ID[i] if i < len(_SCALES_ID) else "")
+            groups.append(words)
+        i += 1
+    return " ".join(reversed(groups))
+
+
+def _number_words_id(token: str) -> str:
+    """Token angka Indonesia ('1.000', '8,8', '0,1') -> kata lisan."""
+    token = token.strip()
+    sign = ""
+    if token[:1] in "+-":
+        sign, token = token[0], token[1:]
+    if "," in token:
+        whole, frac = token.rsplit(",", 1)
+    elif "." in token:
+        parts = token.split(".")
+        if len(parts) > 1 and all(len(p) == 3 for p in parts[1:]) and 1 <= len(parts[0]) <= 3:
+            whole, frac = "".join(parts), ""          # titik = pemisah ribuan
+        else:
+            whole, frac = parts[0], ".".join(parts[1:])  # titik = desimal
+    else:
+        whole, frac = token, ""
+    whole = re.sub(r"\D", "", whole) or "0"
+    frac = re.sub(r"\D", "", frac).rstrip("0")
+    words = _int_words_id(int(whole))
+    if frac:
+        words += " koma " + " ".join(_UNITS_ID[int(d)] for d in frac)
+    if sign == "-":
+        words = "minus " + words
+    elif sign == "+":
+        words = "plus " + words
+    return words
+
+
+def spell_numbers_id(text: str) -> str:
+    """
+    Ubah angka menjadi kata sebelum sintesis. Pocket-TTS Indonesia salah membaca digit
+    ('37' -> 'PR5', '99' -> 'ninter'), sedangkan angka yang dieja terbaca benar.
+    Mendukung ribuan (1.000), desimal (8,8), persen (0,1%), dan rentang (10-20).
+    """
+    if not text:
+        return ""
+    text = re.sub(r"\s*%", " persen", text)
+    text = re.sub(
+        r"(?<![\w.,])(\d(?:[\d.,]*\d)?)\s*[-–]\s*(\d(?:[\d.,]*\d)?)(?![\w])",
+        lambda m: f"{m.group(1)} sampai {m.group(2)}",
+        text,
+    )
+    return _NUMBER_RE.sub(lambda m: _number_words_id(m.group(1) + m.group(2)), text)
 
 
 def split_language_spans(text: str) -> list[tuple[str, str]]:

@@ -29,7 +29,14 @@ export function ModeTabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) =
           >
             <span className="flex flex-col items-center text-center leading-tight">
               <span style={{ fontWeight: 'var(--fn-weight-semibold)' }}>{tab.label}</span>
-              <span style={{ fontSize: 'var(--fn-text-xs)', opacity: 0.75 }}>{tab.hint}</span>
+              <span
+                style={{
+                  fontSize: 'var(--fn-text-xs)',
+                  color: active ? 'var(--fn-color-on-primary)' : 'var(--fn-color-text-secondary)',
+                }}
+              >
+                {tab.hint}
+              </span>
             </span>
           </Button>
         );

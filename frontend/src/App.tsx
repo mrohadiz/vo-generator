@@ -510,9 +510,12 @@ export default function App() {
 
   return (
     <div className="fn-shell">
+      <a className="fn-skip-link skip-link" href="#main">
+        Lewati ke konten
+      </a>
       <Header engines={engineStatus} title={title} />
 
-      <div className="fn-stack" style={{ gap: 'var(--fn-space-5)' }}>
+      <main id="main" tabIndex={-1} className="fn-stack" style={{ gap: 'var(--fn-space-5)' }}>
         <ProjectBar
           title={title}
           onTitleChange={setTitle}
@@ -653,7 +656,7 @@ export default function App() {
           {engines.length} mesin tersedia · {engineLabel(engineId)} aktif ·{' '}
           {Object.keys(ENGINE_LABEL).length} penyedia dikenal
         </p>
-      </div>
+      </main>
     </div>
   );
 }
