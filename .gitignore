@@ -58,6 +58,7 @@ videos/*-concat.txt
 
 # --- alat agen lokal ---
 .agents/
+.claude/
 skills-lock.json
 
 # cache contoh visual gaya (dibuat ulang oleh /api/style_thumb)
