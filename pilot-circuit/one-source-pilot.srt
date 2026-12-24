@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:04,720
+Industri AI sebenarnya sedang dalam bahaya besar.
+
+2
+00:00:05,600 --> 00:00:13,340
+Dunia melihat Nvidia, OpenAI, dan Google saling bersaing mencetak valuasi ribuan triliun.
+
+3
+00:00:13,820 --> 00:00:20,600
+Tapi di lapisan fisik, seluruh sistem komputasi modern hanya ditopang oleh satu tiang tunggal.

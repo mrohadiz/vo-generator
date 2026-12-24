@@ -47,6 +47,18 @@ def frame_html(spec: dict, i: int, motion: bool = True) -> str:
         f"#{p}-bloom {{ position:absolute; left:0; top:36%; width:100%; height:44%; opacity:0;"
         f" background: radial-gradient(ellipse at 38% 50%, #7A4E33 0%, rgba(122,78,51,0.55) 35%, rgba(122,78,51,0) 70%);"
         f" will-change: opacity, transform; }}" if bloom else "")
+    if f.get("svg"):
+        media = f'<div id="{p}-art" style="position:absolute;inset:0">{f["svg"]}</div>'
+        media_css = f'#{p}-art svg {{ width: 100%; height: 100%; display: block; }}'
+    else:
+        media = (f'<video id="{p}-video" src="{f["src"]}" muted playsinline\n'
+                 f'              data-start="0" data-duration="{dur}" data-media-start="{f["media_start"]}" data-track-index="0"></video>')
+        media_css = (f'#{p}-video {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; '
+                     f'object-position: {f["pos"]}; }}')
+    fx = f.get("fx") or []
+    fx_js = ""
+    if motion and "rain" in fx:                                # hujan: gerak fisik, satu driver, seek-safe
+        fx_js = f'\n      tl.fromTo(".fx-rain", {{ y: -70 }}, {{ y: 70, duration: 4, ease: "none", repeat: -1 }}, 0);'
     if motion:
         fade_in = (f'tl.fromTo("#{p}-fade", {{ opacity: 0 }}, {{ opacity: 1, duration: 1.2, ease: "sine.inOut" }}, 0);' if first else
                    f'tl.fromTo("#{p}-fade", {{ opacity: 0, filter: "blur(14px)" }}, '
@@ -75,7 +87,7 @@ def frame_html(spec: dict, i: int, motion: bool = True) -> str:
       tl.to(dr, {{ p: Math.PI * 2 * {max(1, round(dur / 18))}, duration: {dur}, ease: "none", onUpdate: () => {{
         const dx = Math.sin(dr.p) * 9, dy = Math.sin(dr.p * 1.3 + 1.1) * 6;
         cam.style.transform = "translate(" + dx.toFixed(2) + "px," + dy.toFixed(2) + "px) scale(" + ph.s.toFixed(4) + ")";
-      }} }}, 0);{bloom_js}"""
+      }} }}, 0);{bloom_js}{fx_js}"""
     else:
         motion_js = f"""
       document.getElementById("{p}-cam").style.transform = "scale({f['s0']})";"""
@@ -90,14 +102,13 @@ def frame_html(spec: dict, i: int, motion: bool = True) -> str:
         #{cid} {{ position: absolute; inset: 0; overflow: hidden; background: #0A0D12; }}
         #{p}-fade {{ position: absolute; inset: 0; }}
         #{p}-cam {{ position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }}
-        #{p}-video {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: {f['pos']}; }}
+        {media_css}
         {bloom_css}
       </style>
       <div id="{cid}" data-composition-id="{cid}" data-width="{W}" data-height="{H}">
         <div id="{p}-fade">
           <div id="{p}-cam">
-            <video id="{p}-video" src="{f['src']}" muted playsinline
-              data-start="0" data-duration="{dur}" data-media-start="{f['media_start']}" data-track-index="0"></video>
+            {media}
           </div>
           {bloom_div}
         </div>
@@ -373,10 +384,13 @@ def write_project(project_dir: str, spec: dict, words: list[dict], motion: bool 
 
 
 def apply_treatments(project_dir: str, spec: dict, only: list[int] | None = None) -> list[str]:
-    """Pasang perlakuan media per frame lewat CLI resmi. Kembalikan daftar galat (kosong = semua ok)."""
+    """Pasang perlakuan media per frame lewat CLI resmi. Kembalikan daftar galat (kosong = semua ok).
+
+    Frame yang digambar sebagai SVG (bukan video) dilewati: tidak ada footage yang bisa diberi grading.
+    """
     errors = []
     for i, f in enumerate(spec["frames"]):
-        if only is not None and i not in only:
+        if (only is not None and i not in only) or f.get("svg"):
             continue
         rel = f"compositions/frames/{i + 1:02d}-{f['slug']}.html"
         sel = f"#f{i + 1:02d}-video"

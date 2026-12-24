@@ -17,7 +17,8 @@ export interface Engine {
   supports_preview: boolean;
   supports_speed: boolean;
   supports_style?: boolean;
-  default_style?: string;
+  	default_style?: string;
+  styles?: { id: string; label: string; text: string }[];
   voices: Voice[];
 }
 
@@ -122,6 +123,46 @@ export interface VoiceRecommendation extends VoiceOptionEntry {
   emotions: string[];
   mode_hint: 'single' | 'scene' | 'theater';
   alternatives: VoiceOptionEntry[];
+}
+
+export interface StyleOption {
+  slug: string;
+  name: string;
+  category: string;
+  fit: number;
+  why: string;
+  risk: string;
+}
+
+/** Jawaban /api/recommend_style: analisa narasi + gaya Lemo-Opuscar terpilih. */
+export interface StyleRecommendation {
+  topic: string;
+  structure: string;
+  entities: string[];
+  has_data: boolean;
+  scale_jumps: boolean;
+  tone: string;
+  analysis: string;
+  recommended: StyleOption[];
+  pick: string;
+  pick_name: string;
+  fallbacks: string[];
+  model: string;
+  catalog: { lib: string; count: number };
+}
+
+/** Job render pratinjau gaya (/api/render_style). Status: queued | running | done | error. */
+export interface StyleRenderJob {
+  id: string;
+  slug: string;
+  status: 'queued' | 'running' | 'done' | 'error';
+  progress: number;
+  message: string;
+  frames: number | null;
+  /** "lebarxtinggi" pratinjau, mis. "540x960". */
+  size: string | null;
+  elapsed?: number;
+  url?: string;
 }
 
 export interface SynthesizeResult {

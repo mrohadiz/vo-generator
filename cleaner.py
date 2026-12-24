@@ -261,6 +261,14 @@ DIRECTIVE_RE = re.compile(
 )
 DEFAULT_PAUSE = 1.0
 MAX_PAUSE = 10.0
+# Penanda jeda gaya lain (mis. "short pause" / "long pause" dari AI luar) -> detik
+PAUSE_WORDS_RE = re.compile(r"\b(short|medium|long)\s+pause\b", re.IGNORECASE)
+PAUSE_WORDS_SECONDS = {"short": 0.4, "medium": 0.7, "long": 1.2}
+
+
+def normalize_pause_words(text: str) -> str:
+    """Ubah 'short pause' / 'long pause' menjadi penanda [jeda N] yang dikenali aplikasi."""
+    return PAUSE_WORDS_RE.sub(lambda m: f" [jeda {PAUSE_WORDS_SECONDS[m.group(1).lower()]}] ", text)
 
 
 def _pause_seconds(raw) -> str:
@@ -285,19 +293,32 @@ def _directive_token(m) -> str:
 
 def split_directives(text: str) -> list[tuple[str, object]]:
     """Pecah teks menjadi urutan ('text', str) | ('pause', detik) | ('emotion', label)."""
-    parts, last = [], 0
+    raw, last = [], 0
     for m in DIRECTIVE_RE.finditer(text):
         seg = text[last:m.start()].strip()
         if seg:
-            parts.append(("text", seg))
+            raw.append(("text", seg))
         if m.group("emo"):
-            parts.append(("emotion", norm_emotion(m.group("emo"))))
+            raw.append(("emotion", norm_emotion(m.group("emo"))))
         else:
-            parts.append(("pause", float(_pause_seconds(m.group("pause")))))
+            raw.append(("pause", float(_pause_seconds(m.group("pause")))))
         last = m.end()
     tail = text[last:].strip()
     if tail:
-        parts.append(("text", tail))
+        raw.append(("text", tail))
+    # Jeda beruntun tanpa teks di antaranya (mis. [jeda 0.4] lalu 'short pause') digabung
+    # menjadi satu jeda terpanjang, supaya tidak dijumlah menjadi jeda ganda.
+    parts, pending = [], None
+    for kind, val in raw:
+        if kind == "pause":
+            pending = val if pending is None else max(pending, val)
+            continue
+        if pending is not None:
+            parts.append(("pause", pending))
+            pending = None
+        parts.append((kind, val))
+    if pending is not None:
+        parts.append(("pause", pending))
     return parts
 
 
@@ -307,7 +328,7 @@ def split_pauses(text: str) -> list[tuple[str, object]]:
 
 
 def strip_directives(text: str) -> str:
-    return DIRECTIVE_RE.sub(" ", text)
+    return DIRECTIVE_RE.sub(" ", normalize_pause_words(text))
 
 
 def clean_text(text: str) -> str:
@@ -321,6 +342,9 @@ def clean_text(text: str) -> str:
     """
     if not text:
         return ""
+
+    # Penanda jeda gaya lain ("short pause" / "long pause") -> [jeda N]
+    text = normalize_pause_words(text)
 
     # 0a. Baris yang hanya berisi "..." / "…" = jeda dramatis, bukan teks untuk dibaca
     text = re.sub(r"(?m)^[ \t]*(?:\.{3,}|…+)[ \t]*$", "(jeda 0.8)", text)

@@ -10,6 +10,8 @@ import type {
   QueueList,
   SceneDraft,
   StatusResponse,
+  StyleRecommendation,
+  StyleRenderJob,
   SynthesizeResult,
   VoiceRecommendation,
 } from './types';
@@ -85,6 +87,17 @@ export const api = {
   recommendVoice: (text: string, useAi = true) =>
     post<VoiceRecommendation>('/api/recommend_voice', { text, use_ai: useAi }),
 
+  /** Analisa narasi lalu pilih gaya visual Lemo-Opuscar (bisa makan waktu ±1 menit). */
+  recommendStyle: (text: string, useAi = true) =>
+    post<StyleRecommendation>('/api/recommend_style', { text, use_ai: useAi }),
+
+  /** Mulai render pratinjau gaya; hasilnya dipantau lewat styleRenderStatus. */
+  renderStyle: (slug: string) =>
+    post<{ ok: boolean; job: StyleRenderJob }>('/api/render_style', { slug }),
+
+  styleRenderStatus: (jobId: string) =>
+    get<{ ok: boolean; job: StyleRenderJob }>(`/api/render_style/${encodeURIComponent(jobId)}`),
+
   synthesize: (payload: Record<string, unknown>) => post<SynthesizeResult>('/api/synthesize', payload),
 
   enqueue: (payload: Record<string, unknown>) =>
@@ -129,6 +142,9 @@ export const api = {
       }),
     );
   },
+
+  /** Contoh visual (still) satu gaya; server mengunduh sekali lalu menyimpannya di cache. */
+  styleThumb: (slug: string) => `/api/style_thumb/${encodeURIComponent(slug)}`,
 
   sampleUrl: (voiceId: string) => `/api/sample/${encodeURIComponent(voiceId)}`,
   zipUrl: (folder: string) => `/api/zip/${encodeURIComponent(folder)}`,

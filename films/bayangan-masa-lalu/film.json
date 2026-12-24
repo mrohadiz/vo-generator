@@ -1,0 +1,16 @@
+{
+ "title": "BAYANGAN MASA LALU",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "scenes": [
+  {
+   "id": "scene_01",
+   "plan": "scenes/scene_01.json",
+   "wav": "/home/rohadi/Projects/tts-narasi/output/bayangan-masa-lalu/scene_01.wav",
+   "dur": 81.161
+  }
+ ]
+}

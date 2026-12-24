@@ -1,0 +1,4 @@
+{
+  "_catatan": "Gaya yang punya komposisi siap-render di repo ini. Kunci = slug gaya Lemo, nilai = folder komposisi (berisi index.html + window.DUR), plus ukuran/fps pratinjau. Tambah entri baru setiap ada komposisi gaya lain.",
+  "circuit-board": { "dir": "pilot-circuit", "size": "1080x1920", "fps": 30, "label": "Pilot Circuit Board" }
+}

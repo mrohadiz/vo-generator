@@ -59,3 +59,11 @@ videos/*-concat.txt
 # --- alat agen lokal ---
 .agents/
 skills-lock.json
+
+# cache contoh visual gaya (dibuat ulang oleh /api/style_thumb)
+static/style-thumbs/
+
+# film: folder render & hasil render dibuat ulang oleh videopipe.filmcompose
+films/*/build/
+films/*/out/
+pilot-circuit/out/

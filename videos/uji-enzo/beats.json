@@ -1,0 +1,159 @@
+{
+ "beats": [
+  {
+   "a": 0,
+   "b": 2,
+   "name": "Bayang Biru",
+   "mood": "cold",
+   "note": "Latar menampilkan ruang server gelap dengan cahaya biru, jendela hujan, dan siluet kota di kejauhan.",
+   "queries": [
+    "high-tech server room night",
+    "rain on glass window",
+    "silhouette of city skyline at night"
+   ],
+   "start": 0.0,
+   "end": 26.12,
+   "text": "Industri AI sebenarnya sedang dalam bahaya besar. Dunia melihat Nvidia, OpenAI, dan Google saling bersaing mencetak valuasi ribuan triliun. Tapi di lapisan fisik, seluruh sistem komputasi modern hanya ditopang oleh satu tiang tunggal, mesin litografi buatan ASML di Belanda."
+  },
+  {
+   "a": 3,
+   "b": 3,
+   "name": "Titik Mati",
+   "mood": "cold",
+   "note": "Klip menyorot mesin litografi ASML dalam pabrik, lampu biru menyorot permukaan logam yang halus.",
+   "queries": [
+    "industrial plant interior night",
+    "high-tech lithography machine close-up",
+    "futuristic production line under blue lighting"
+   ],
+   "start": 26.12,
+   "end": 35.42,
+   "text": "Dalam arsitektur sistem, ini disebut Single Point of Failure, titik mati tunggal."
+  },
+  {
+   "a": 4,
+   "b": 6,
+   "name": "Titik Mati",
+   "mood": "cold",
+   "note": "Klip menyorot mesin litografi ASML dalam pabrik, lampu biru menyorot permukaan logam yang halus.",
+   "queries": [
+    "industrial plant interior night",
+    "high-tech lithography machine close-up",
+    "futuristic production line under blue lighting"
+   ],
+   "start": 35.42,
+   "end": 58.84,
+   "text": "Jika satu pabrik ini lumpuh karena gempa, konflik geopolitik, atau sabot aser hantai pasok, tidak ada satu pun perusahaan di bumi yang bisa menggantikannya dalam lima tahun ke depan. Pabrik chip tercanggih dunia akan langsung mati kutuh. Jangan tertipu ilusi pertumbuhan yang cepat."
+  },
+  {
+   "a": 7,
+   "b": 8,
+   "name": "Runtuh Sistem",
+   "mood": "cold",
+   "note": "Visual menampilkan kota futuristik dalam gelap, seseorang di depan layar, dan ombak gelap di senja.",
+   "queries": [
+    "futuristic city skyline with dark clouds",
+    "silhouette of a person staring at a monitor",
+    "dark ocean waves at twilight"
+   ],
+   "start": 58.84,
+   "end": 80.0,
+   "text": "Sistem yang hanya bergantung pada satu penopang bukanlah sistem yang kuat, melainkan sistem yang paling rapuh, menunggu waktu untuk runtuh. Simpan catatan ini untuk evaluasi risiko infrastruktur Anda dan bagikan jika perspektif kerapuhan sistemik ini membuka cara pandang baru."
+  }
+ ],
+ "bounds": [
+  0.0,
+  26.12,
+  35.42,
+  58.84,
+  80.0
+ ],
+ "sentences": [
+  {
+   "k": 0,
+   "first": 0,
+   "last": 6,
+   "start": 0.0,
+   "end": 4.66,
+   "spk": "Narator",
+   "text": "Industri AI sebenarnya sedang dalam bahaya besar."
+  },
+  {
+   "k": 1,
+   "first": 7,
+   "last": 18,
+   "start": 5.66,
+   "end": 13.26,
+   "spk": "Narator",
+   "text": "Dunia melihat Nvidia, OpenAI, dan Google saling bersaing mencetak valuasi ribuan triliun."
+  },
+  {
+   "k": 2,
+   "first": 19,
+   "last": 38,
+   "start": 13.88,
+   "end": 25.62,
+   "spk": "Narator",
+   "text": "Tapi di lapisan fisik, seluruh sistem komputasi modern hanya ditopang oleh satu tiang tunggal, mesin litografi buatan ASML di Belanda."
+  },
+  {
+   "k": 3,
+   "first": 39,
+   "last": 50,
+   "start": 26.62,
+   "end": 34.88,
+   "spk": "Narator",
+   "text": "Dalam arsitektur sistem, ini disebut Single Point of Failure, titik mati tunggal."
+  },
+  {
+   "k": 4,
+   "first": 51,
+   "last": 79,
+   "start": 35.96,
+   "end": 49.84,
+   "spk": "Narator",
+   "text": "Jika satu pabrik ini lumpuh karena gempa, konflik geopolitik, atau sabot aser hantai pasok, tidak ada satu pun perusahaan di bumi yang bisa menggantikannya dalam lima tahun ke depan."
+  },
+  {
+   "k": 5,
+   "first": 80,
+   "last": 87,
+   "start": 50.66,
+   "end": 54.54,
+   "spk": "Narator",
+   "text": "Pabrik chip tercanggih dunia akan langsung mati kutuh."
+  },
+  {
+   "k": 6,
+   "first": 88,
+   "last": 93,
+   "start": 54.54,
+   "end": 58.5,
+   "spk": "Narator",
+   "text": "Jangan tertipu ilusi pertumbuhan yang cepat."
+  },
+  {
+   "k": 7,
+   "first": 94,
+   "last": 113,
+   "start": 59.18,
+   "end": 69.04,
+   "spk": "Narator",
+   "text": "Sistem yang hanya bergantung pada satu penopang bukanlah sistem yang kuat, melainkan sistem yang paling rapuh, menunggu waktu untuk runtuh."
+  },
+  {
+   "k": 8,
+   "first": 114,
+   "last": 132,
+   "start": 69.8,
+   "end": 79.34,
+   "spk": "Narator",
+   "text": "Simpan catatan ini untuk evaluasi risiko infrastruktur Anda dan bagikan jika perspektif kerapuhan sistemik ini membuka cara pandang baru."
+  }
+ ],
+ "info": {
+  "mode": "ai",
+  "model": "omniroute/auto/best-chat",
+  "note": ""
+ }
+}

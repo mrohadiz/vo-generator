@@ -1,0 +1,13 @@
+# CREDITS — ONE SOURCE (pilot)
+
+## Di dalam film
+
+- **Suara narasi** — rekaman pengguna (`videos/uji-enzo/assets/audio/scene_01.wav`, Gemini TTS), 0,0–20,6 detik. Hak ada pada pemilik rekaman.
+- **Gambar** — digambar kode, tanpa aset raster. Mesin: Lemo-Opuscar `circuit-board` (`render.js`, `geo.js`, `font.js`, `parts.js`, `post.js`, `palette.js`, `levels.js`, `hanzi.js`), MIT · CC BY 4.0, github.com/lemomo-ai/lemo-opuscar.
+- **Font subtitle** — Noto Sans (OFL 1.1), Google Fonts, disalin ke `fonts/` sebagai woff2.
+- **Musik dan foley** — disintesis di `mix.py` (numpy/scipy): drone 49 Hz, relay, bel, noise sweep. Tidak ada sampel pihak ketiga.
+
+## Catatan
+
+- Papan pada film adalah rancangan fiktif. Tidak ada tata letak papan nyata, merek, atau penanda komponen milik produsen mana pun yang disalin.
+- Nama perusahaan hanya muncul di subtitle, mengikuti narasi; papan itu sendiri tidak memuat merek.

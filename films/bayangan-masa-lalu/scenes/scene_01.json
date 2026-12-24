@@ -1,0 +1,425 @@
+{
+ "title": "BAYANGAN MASA LALU",
+ "scene": "scene_01",
+ "scene_no": "01",
+ "dur": 81.161,
+ "source": {
+  "text": "Masa lalu yang belum dilepaskan akan selalu menjadi bayangan dalam hubungan yang baru. Ia tidak terlihat, tapi terasa. Ia tidak bicara tapi selalu hadir di sela-sela kehidupan. Aku baru menyadari bahwa perasaanku ada di saat hubungan kita sudah usai. Saat pesannya tidak lagi datang, saat aku kehilangan perhatian darinya ketika aku terlalu fokus pada bayangan masa laluku. Ia adalah sosok lelaki yang datang menawarkan cinta di saat aku sedang terjerat oleh perasaan kepada sosok di masa laluku. Langit adalah tipe lelaki yang mencintai tanpa banyak suara. Ia tidak pandai merangkai kata manis, tapi selalu tahu caranya bertahan. Sosok lelaki dengan zodiak pisces itu membuatku tahu bagaimana rasanya dicintai tanpa paksaan. Ia tidak pernah menuntut untuk dipilih, hanya hadir dan menetap. Saat aku tenggelam dalam kenangan masa laluku, ia hanya berdiri di sampingku, menunggu tanpa banyak tanya. Sejak ia mengenalku, ia tahu bahwa aku tidak sepenuhnya utuh. Ada bagian yang tertinggal di masa lalu. Namun langit tetap memilih tinggal.",
+  "wav": "/home/rohadi/Projects/tts-narasi/output/bayangan-masa-lalu/scene_01.wav"
+ },
+ "stations": [
+  {
+   "id": "s0",
+   "label": "MASA LALU",
+   "kind": "module"
+  },
+  {
+   "id": "s1",
+   "label": "BAYANGAN",
+   "kind": "module"
+  },
+  {
+   "id": "s2",
+   "label": "LANGIT",
+   "kind": "module"
+  },
+  {
+   "id": "s3",
+   "label": "KENANGAN",
+   "kind": "array"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "from": "src",
+   "to": "s0",
+   "w": 15
+  },
+  {
+   "id": "e1",
+   "from": "s0",
+   "to": "s1",
+   "w": 13
+  },
+  {
+   "id": "e2",
+   "from": "s1",
+   "to": "s2",
+   "w": 13
+  },
+  {
+   "id": "e3",
+   "from": "s2",
+   "to": "s3",
+   "w": 13
+  }
+ ],
+ "actions": [
+  {
+   "do": "flow",
+   "trace": "e0",
+   "t0": 0.0,
+   "t1": 20.61,
+   "a": 0.82
+  },
+  {
+   "do": "pulse",
+   "trace": "e0",
+   "t0": 0.2,
+   "len": 1.5
+  },
+  {
+   "do": "arrive",
+   "station": "s0",
+   "t": 1.7,
+   "r": 62
+  },
+  {
+   "do": "label",
+   "slot": "s0",
+   "t0": 2.1,
+   "plot": 0.9,
+   "t1": 20.61
+  },
+  {
+   "do": "glow",
+   "trace": "busL-1",
+   "t0": 0.6,
+   "t1": 20.61,
+   "a": 0.55
+  },
+  {
+   "do": "flow",
+   "trace": "e1",
+   "t0": 20.61,
+   "t1": 40.44,
+   "a": 0.82
+  },
+  {
+   "do": "pulse",
+   "trace": "e1",
+   "t0": 20.81,
+   "len": 1.5
+  },
+  {
+   "do": "arrive",
+   "station": "s1",
+   "t": 22.31,
+   "r": 62
+  },
+  {
+   "do": "label",
+   "slot": "s1",
+   "t0": 22.71,
+   "plot": 0.9,
+   "t1": 40.44
+  },
+  {
+   "do": "glow",
+   "trace": "busM1",
+   "t0": 21.21,
+   "t1": 40.44,
+   "a": 0.55
+  },
+  {
+   "do": "flow",
+   "trace": "e2",
+   "t0": 40.44,
+   "t1": 62.0,
+   "a": 0.82
+  },
+  {
+   "do": "pulse",
+   "trace": "e2",
+   "t0": 40.64,
+   "len": 1.5
+  },
+  {
+   "do": "arrive",
+   "station": "s2",
+   "t": 42.14,
+   "r": 62
+  },
+  {
+   "do": "label",
+   "slot": "s2",
+   "t0": 42.54,
+   "plot": 0.9,
+   "t1": 62.0
+  },
+  {
+   "do": "glow",
+   "trace": "busL1",
+   "t0": 41.04,
+   "t1": 62.0,
+   "a": 0.55
+  },
+  {
+   "do": "flow",
+   "trace": "e3",
+   "t0": 62.0,
+   "t1": 81.16,
+   "a": 0.82
+  },
+  {
+   "do": "pulse",
+   "trace": "e3",
+   "t0": 62.2,
+   "len": 1.5
+  },
+  {
+   "do": "arrive",
+   "station": "s3",
+   "t": 63.7,
+   "r": 62
+  },
+  {
+   "do": "label",
+   "slot": "s3",
+   "t0": 64.1,
+   "plot": 0.9,
+   "t1": 81.16
+  },
+  {
+   "do": "glow",
+   "trace": "busM-1",
+   "t0": 62.6,
+   "t1": 81.16,
+   "a": 0.55
+  },
+  {
+   "do": "fault",
+   "trace": "e3",
+   "t0": 73.76,
+   "t1": 76.56,
+   "fade": 120
+  },
+  {
+   "do": "label",
+   "slot": "sheet",
+   "t0": 0.6,
+   "plot": 1.4
+  },
+  {
+   "do": "lit",
+   "t0": 74.76,
+   "a": 0.9
+  },
+  {
+   "do": "label",
+   "slot": "title",
+   "t0": 76.86,
+   "plot": 1.3
+  }
+ ],
+ "camera": [
+  {
+   "t0": 0.0,
+   "t1": 2.4,
+   "move": "ride",
+   "from": "src",
+   "at": "s0",
+   "z0": 5.4,
+   "z1": 3.1
+  },
+  {
+   "t0": 2.4,
+   "t1": 20.11,
+   "move": "creep",
+   "at": "s0",
+   "z0": 3.0,
+   "z1": 2.88
+  },
+  {
+   "t0": 20.11,
+   "t1": 21.31,
+   "move": "rise",
+   "from": "s0",
+   "at": "s1",
+   "z0": 2.88,
+   "z1": 3.2
+  },
+  {
+   "t0": 21.31,
+   "t1": 39.94,
+   "move": "creep",
+   "at": "s1",
+   "z0": 3.0,
+   "z1": 2.88
+  },
+  {
+   "t0": 39.94,
+   "t1": 41.14,
+   "move": "rise",
+   "from": "s1",
+   "at": "s2",
+   "z0": 2.88,
+   "z1": 3.2
+  },
+  {
+   "t0": 41.14,
+   "t1": 61.5,
+   "move": "creep",
+   "at": "s2",
+   "z0": 3.0,
+   "z1": 2.88
+  },
+  {
+   "t0": 61.5,
+   "t1": 62.7,
+   "move": "rise",
+   "from": "s2",
+   "at": "s3",
+   "z0": 2.88,
+   "z1": 3.2
+  },
+  {
+   "t0": 62.7,
+   "t1": 76.36,
+   "move": "creep",
+   "at": "s3",
+   "z0": 3.0,
+   "z1": 2.88
+  },
+  {
+   "t0": 76.36,
+   "t1": 79.76,
+   "move": "pull_out",
+   "from": "s3",
+   "at": "whole",
+   "z0": 3.0,
+   "z1": 0.82
+  },
+  {
+   "t0": 79.76,
+   "t1": 81.161,
+   "move": "creep",
+   "at": "whole",
+   "z0": 0.82,
+   "z1": 0.82
+  }
+ ],
+ "captions": [
+  [
+   0.0,
+   6.59,
+   "Masa lalu yang belum dilepaskan akan selalu\nmenjadi bayangan dalam hubungan yang baru."
+  ],
+  [
+   6.96,
+   9.99,
+   "Ia tidak terlihat, tapi terasa."
+  ],
+  [
+   10.12,
+   14.63,
+   "Ia tidak bicara tapi selalu\nhadir di sela-sela kehidupan."
+  ],
+  [
+   14.74,
+   20.63,
+   "Aku baru menyadari bahwa perasaanku\nada di saat hubungan kita sudah usai."
+  ],
+  [
+   20.92,
+   27.26,
+   "Saat pesannya tidak lagi datang, saat aku\nkehilangan perhatian darinya ketika aku"
+  ],
+  [
+   27.26,
+   32.02,
+   "terlalu fokus pada bayangan masa laluku."
+  ],
+  [
+   32.02,
+   37.58,
+   "Ia adalah sosok lelaki yang datang menawarkan\ncinta di saat aku sedang terjerat oleh"
+  ],
+  [
+   37.58,
+   40.51,
+   "perasaan kepada sosok di masa laluku."
+  ],
+  [
+   40.7,
+   44.53,
+   "Langit adalah tipe lelaki yang\nmencintai tanpa banyak suara."
+  ],
+  [
+   44.82,
+   50.15,
+   "Ia tidak pandai merangkai kata manis,\ntapi selalu tahu caranya bertahan."
+  ],
+  [
+   50.78,
+   56.34,
+   "Sosok lelaki dengan zodiak pisces itu\nmembuatku tahu bagaimana rasanya dicintai tanpa"
+  ],
+  [
+   56.34,
+   57.08,
+   "paksaan."
+  ],
+  [
+   57.08,
+   62.11,
+   "Ia tidak pernah menuntut untuk\ndipilih, hanya hadir dan menetap."
+  ],
+  [
+   62.22,
+   67.8,
+   "Saat aku tenggelam dalam kenangan masa laluku,\nia hanya berdiri di sampingku, menunggu"
+  ],
+  [
+   67.8,
+   69.53,
+   "tanpa banyak tanya."
+  ],
+  [
+   70.36,
+   74.96,
+   "Sejak ia mengenalku, ia tahu\nbahwa aku tidak sepenuhnya utuh."
+  ],
+  [
+   74.96,
+   77.65,
+   "Ada bagian yang tertinggal di masa lalu."
+  ],
+  [
+   78.2,
+   80.87,
+   "Namun langit tetap memilih tinggal."
+  ]
+ ],
+ "audio": [
+  {
+   "t": 0.8,
+   "type": "relay"
+  },
+  {
+   "t": 1.5,
+   "type": "relay"
+  },
+  {
+   "t": 22.11,
+   "type": "relay"
+  },
+  {
+   "t": 41.94,
+   "type": "relay"
+  },
+  {
+   "t": 63.5,
+   "type": "relay"
+  },
+  {
+   "t": 76.56,
+   "type": "sweep"
+  },
+  {
+   "t": 76.96,
+   "type": "ding"
+  }
+ ]
+}

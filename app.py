@@ -42,6 +42,9 @@ POCKET_CONFIG = (
 )
 # Nilai terbaik menurut kartu model anak10thn/pocket-tts-indonesian (WER median 9,1% vs 13,3% pada -4,0)
 POCKET_EOS_THRESHOLD = float(os.environ.get("POCKET_EOS_THRESHOLD", "-6.0"))
+# Suhu sampling Pocket-TTS. Kosong = ikut model (0,3). Lebih tinggi (mis. 0,45-0,6) = intonasi lebih
+# bervariasi/ekspresif, tetapi risiko artefak dan salah baca ikut naik. Set lewat env POCKET_TEMP.
+POCKET_TEMP = os.environ.get("POCKET_TEMP", "").strip()
 pocket_model = None
 pocket_sr = 24000
 pocket_state_suara = {}
@@ -277,7 +280,10 @@ def load_pocket_tts():
         from pocket_tts import TTSModel
         print("🎭 Memuat model Pocket-TTS 6L...", flush=True)
         t0 = time.time()
-        pocket_model = TTSModel.load_model(config=POCKET_CONFIG, eos_threshold=POCKET_EOS_THRESHOLD)
+        kw = {"eos_threshold": POCKET_EOS_THRESHOLD}
+        if POCKET_TEMP:
+            kw["temp"] = float(POCKET_TEMP)
+        pocket_model = TTSModel.load_model(config=POCKET_CONFIG, **kw)
         try:
             pocket_sr = int(pocket_model.config.mimi.sample_rate)
         except Exception:
@@ -379,6 +385,7 @@ def api_options():
                 "supports_speed": False,
                 "supports_style": True,
                 "default_style": gemini_tts.DEFAULT_STYLE,
+                "styles": gemini_tts.STYLES,
                 "voices": gemini_tts.VOICES,
             },
             {
@@ -582,8 +589,8 @@ def _pocket_reference(path):
     return out
 
 
-def _trim_edges(wav, sr, pad=0.04):
-    """Buang hening di awal/akhir hasil satu segmen (Pocket-TTS membawa hening sendiri di tiap ujung)."""
+def _trim_edges(wav, sr, pad=0.08):
+    """Buang hening di awal/akhir hasil satu segmen. Sisakan sedikit ekor napas agar sambungan tidak terputus."""
     wav = np.asarray(wav, dtype=np.float32)
     if wav.ndim > 1:
         wav = wav.mean(axis=1)
@@ -592,7 +599,7 @@ def _trim_edges(wav, sr, pad=0.04):
     if n < 3:
         return wav
     rms = np.sqrt((wav[: n * frame].reshape(n, frame) ** 2).mean(axis=1))
-    voiced = np.where(rms > 0.06 * np.percentile(rms, 95))[0]
+    voiced = np.where(rms > 0.04 * np.percentile(rms, 95))[0]
     if len(voiced) == 0:
         return wav
     a = max(0, int(voiced[0] * frame - pad * sr))
@@ -600,10 +607,22 @@ def _trim_edges(wav, sr, pad=0.04):
     return wav[a:b]
 
 
+def _fade_edges(wav, sr, ms=8):
+    """Beri fade-in/out pendek supaya sambungan antar potong tidak berbunyi klik atau patah."""
+    n = min(len(wav) // 2, max(1, int(sr * ms / 1000)))
+    if n < 2:
+        return wav
+    ramp = np.linspace(0.0, 1.0, n, dtype=np.float32)
+    wav = wav.copy()
+    wav[:n] *= ramp
+    wav[-n:] *= ramp[::-1]
+    return wav
+
+
 def _gap_after(seg, sr):
-    """Jeda antar segmen menurut tanda baca penutupnya (akhir kalimat lebih panjang daripada koma)."""
+    """Jeda antar segmen menurut tanda baca penutupnya (akhir kalimat sedikit lebih panjang daripada koma)."""
     end = seg.rstrip()[-1:] if seg.strip() else ""
-    sec = 0.32 if end in ".!?…" else 0.16 if end in ",;:" else 0.12
+    sec = 0.24 if end in ".!?…" else 0.10 if end in ",;:" else 0.06
     return np.zeros(int(sr * sec), dtype=np.float32)
 
 
@@ -640,23 +659,39 @@ def _synth_pocket(text, voice_id):
                 os.remove(tmp_seg)
         d_seg = _trim_edges(d_seg, pocket_sr)
         if len(d_seg) > 0:
-            audio += [d_seg, _gap_after(seg, pocket_sr)]
+            audio += [_fade_edges(d_seg, pocket_sr), _gap_after(seg, pocket_sr)]
     if not audio:
         raise RuntimeError("Gagal sintesis audio.")
     return np.concatenate(audio[:-1]), pocket_sr
 
 
-# Pengali kecepatan baca per emosi (Supertonic tidak punya kontrol emosi, jadi ekspresi lewat tempo + jeda)
+# Pengali kecepatan baca per emosi (Supertonic/Pocket-TTS punya kontrol emosi terbatas, jadi ekspresi lewat tempo + jeda)
 EMOTION_SPEED = {
     "netral": 1.0, "senang": 1.05, "sedih": 0.9, "marah": 1.04, "takut": 1.07, "kaget": 1.06,
     "berbisik": 0.92, "tegas": 1.0, "lembut": 0.94, "licik": 0.95, "menggoda": 0.95,
 }
 
 
-def synthesize_text(engine, cleaned, voice_id, speed, emotion="netral", style=None):
+def _change_speed(wav, factor):
+    """Percepat/perlambat audio dengan resampling berfilter anti-alias (pitch ikut bergeser sedikit)."""
+    from fractions import Fraction
+    factor = max(0.75, min(1.35, float(factor)))
+    if abs(factor - 1.0) < 0.01 or len(wav) < 2:
+        return wav
+    try:
+        from scipy.signal import resample_poly
+        frac = Fraction(1.0 / factor).limit_denominator(100)
+        out = resample_poly(np.asarray(wav, dtype=np.float32), frac.numerator, frac.denominator)
+        return np.asarray(out, dtype=np.float32)
+    except Exception:
+        n = max(1, int(len(wav) / factor))
+        return np.interp(np.linspace(0, len(wav) - 1, n), np.arange(len(wav)), wav).astype(np.float32)
+
+
+def synthesize_text(engine, cleaned, voice_id, speed, emotion="netral", style=None, pitch=0.0):
     """
     Sintesis teks bersih -> (wav float, sample_rate). Penanda [jeda N] menjadi hening; penanda
-    [emosi X] mengatur tempo baca (Supertonic). Pocket-TTS hanya memakai jeda.
+    [emosi X] mengatur tempo baca (Supertonic dan Pocket-TTS; Pocket-TTS lewat resampling).
     """
     out, sr = [], None
     emotion = cleaner.norm_emotion(emotion)
@@ -671,8 +706,11 @@ def synthesize_text(engine, cleaned, voice_id, speed, emotion="netral", style=No
             continue
         if engine == "supertonic":
             wav, sr_new = _synth_supertonic(val, voice_id, speed * EMOTION_SPEED.get(emotion, 1.0))
+            wav = _pitch_shift(wav, sr_new, pitch)
         elif engine == "pocket_tts":
             wav, sr_new = _synth_pocket(val, voice_id)
+            wav = _change_speed(wav, speed * EMOTION_SPEED.get(emotion, 1.0))
+            wav = _pitch_shift(wav, sr_new, pitch)
         elif engine in ("gemini_tts", "gemini_gw"):
             try:
                 wav, sr_new = gemini_tts.speak(val, voice_id or gemini_tts.DEFAULT_VOICE, emotion, style,
@@ -885,6 +923,65 @@ def api_recommend_voice():
         return jsonify({"ok": False, "message": str(e)}), 500
 
 
+@app.route("/api/recommend_style", methods=["POST"])
+def api_recommend_style():
+    """Rekomendasi gaya visual Lemo-Opuscar dari isi naskah (AI, cadangan kata kunci)."""
+    from videopipe import stylepick
+    data = request.get_json(silent=True) or {}
+    text = cleaner.clean_text(cleaner.strip_directives(str(data.get("text", ""))))
+    if not text:
+        return jsonify({"ok": False, "message": "Naskah kosong; bersihkan teks dulu."}), 400
+    try:
+        rec = stylepick.recommend(text, use_ai=bool(data.get("use_ai", True)))
+        return jsonify({"ok": True, **rec})
+    except stylepick.StyleError as e:
+        return jsonify({"ok": False, "message": str(e)}), 400
+    except Exception as e:
+        print(f"❌ Rekomendasi gaya gagal: {e}", flush=True)
+        return jsonify({"ok": False, "message": str(e)}), 500
+
+
+@app.route("/api/style_thumb/<slug>")
+def api_style_thumb(slug):
+    """Contoh visual satu gaya: poster lokal bila ada, selain itu diambil sekali dari galeri Lemo lalu di-cache."""
+    from videopipe import stylepick, stylethumb
+    try:
+        path = stylethumb.ensure(slug, lib=stylepick.library())
+    except stylethumb.ThumbError as e:
+        return jsonify({"ok": False, "message": str(e)}), 404
+    except Exception as e:
+        print(f"❌ Still gaya {slug} gagal: {e}", flush=True)
+        return jsonify({"ok": False, "message": str(e)}), 502
+    resp = send_file(path, mimetype="image/jpeg", max_age=604800)
+    resp.headers["Cache-Control"] = "public, max-age=604800"
+    return resp
+
+
+@app.route("/api/render_style", methods=["POST"])
+def api_render_style():
+    """Mulai render pratinjau gaya (job latar) dari komposisi di style-previews.json."""
+    from videopipe import stylepick, stylerender
+    data = request.get_json(silent=True) or {}
+    try:
+        job = stylerender.start(str(data.get("slug") or ""), lib=stylepick.library())
+    except (stylerender.RenderError, stylepick.StyleError) as e:
+        return jsonify({"ok": False, "message": str(e)}), 400
+    except Exception as e:
+        print(f"❌ Render pratinjau gagal dimulai: {e}", flush=True)
+        return jsonify({"ok": False, "message": str(e)}), 500
+    return jsonify({"ok": True, "job": job})
+
+
+@app.route("/api/render_style/<job_id>")
+def api_render_style_status(job_id):
+    """Status satu job render pratinjau."""
+    from videopipe import stylerender
+    job = stylerender.get(job_id)
+    if not job:
+        return jsonify({"ok": False, "message": "job render tidak dikenal"}), 404
+    return jsonify({"ok": True, "job": job})
+
+
 @app.route("/api/direct", methods=["POST"])
 def api_direct():
     """Petakan cerita -> scene, tokoh, baris, dan usulan suara (AI, cadangan aturan generik)."""
@@ -958,6 +1055,10 @@ def _synthesize_payload(data):
         speed = float(data.get("speed", 1.0))
     except (TypeError, ValueError):
         speed = 1.0
+    try:
+        pitch = max(-6.0, min(8.0, float(data.get("pitch", 0.0) or 0.0)))
+    except (TypeError, ValueError):
+        pitch = 0.0
 
     lines = data.get("lines")
     if isinstance(lines, list) and lines:
@@ -999,7 +1100,7 @@ def _synthesize_payload(data):
         if lines:
             wav, sr, warns = synthesize_lines(lines)
         else:
-            (wav, sr), warns = synthesize_text(engine, cleaned, voice_id, speed, style=style), []
+            (wav, sr), warns = synthesize_text(engine, cleaned, voice_id, speed, style=style, pitch=pitch), []
 
     sf.write(out_path, wav, sr)
     duration_sec = len(wav) / sr

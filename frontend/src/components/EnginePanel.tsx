@@ -84,15 +84,21 @@ export function EnginePanel({
           <Field
             label="Gaya bacaan"
             htmlFor="style-input"
-            hint="Bahasa Inggris, mis. “Rich, unhurried storytelling narration in Indonesian”."
+            hint="Pilih dari daftar atau tulis sendiri. Bahasa Inggris paling stabil."
           >
             <input
               id="style-input"
               className="fn-input"
+              list="style-presets"
               value={style}
               onChange={(e) => onStyleChange(e.target.value)}
               placeholder={engine.default_style ?? ''}
             />
+            <datalist id="style-presets">
+              {(engine.styles ?? []).map((s) => (
+                <option key={s.id} value={s.text} label={s.label} />
+              ))}
+            </datalist>
           </Field>
         ) : null}
 

@@ -1,0 +1,52 @@
+{
+ "topic": "Kerapuhan sistemik industri AI global akibat ketergantungan mutlak pada mesin litografi tunggal ASML sebagai Single Point of Failure.",
+ "structure": "sebab-akibat",
+ "entities": [
+  "Simpul AI / Nvidia, OpenAI, Google",
+  "Mesin litografi ASML (Belanda)",
+  "Pabrik chip / wafer semikonduktor",
+  "Jalur rantai pasok / sirkuit komputasi",
+  "Simpul titik mati tunggal (Single Point of Failure)"
+ ],
+ "has_data": false,
+ "scale_jumps": true,
+ "tone": "dingin",
+ "analysis": "Narasi ini membongkar ilusi pertumbuhan valuasi perangkat lunak dengan mengungkap realitas fisik rantai pasok chip semikonduktor yang rapuh. Dibutuhkan gaya visual berbasis sistem jaringan/fisik yang mampu menunjukkan hierarki aliran data dan daya dari raksasa teknologi hingga mengerucut ke satu komponen tunggal di Belanda. Sebab-akibat harus diperlihatkan lewat matinya aliran pada simpul utama yang menjalar mematikan seluruh ekosistem tanpa bergantung pada rekaman footage.",
+ "recommended": [
+  {
+   "slug": "circuit-board",
+   "fit": 94,
+   "why": "Menjadikan lapisan fisik perangkat keras sebagai metafora visual langsung; aliran daya/data dari simpul-simpul komputasi dunia yang menyatu ke satu komponen litho-core ASML memperlihatkan efek putusnya jalur sirkuit secara dramatis.",
+   "risk": "Perlu perancangan skematik yang cermat agar transisi dari level valuasi perangkat lunak ke jalur tembaga fisik silikon terbaca jelas.",
+   "name": "Circuit Board",
+   "category": "Information & Keynote"
+  },
+  {
+   "slug": "iso-infographic",
+   "fit": 84,
+   "why": "Mampu memetakan rantai distribusi global secara isometrik, mulai dari fasilitas pabrik ASML, jalur pasokan internasional, hingga data center AI.",
+   "risk": "Visual isometrik cenderung padat dan berisiko terasa terlalu ramai atau kaku untuk format vertikal 9:16 yang fokus pada ketegangan sistemik.",
+   "name": "Isometric Infographic",
+   "category": "Information & Keynote"
+  },
+  {
+   "slug": "blueprint",
+   "fit": 78,
+   "why": "Menonjolkan audit teknis dan arsitektur mesin litografi presisi tinggi serta penandaan teknis titik kritis 'Single Point of Failure'.",
+   "risk": "Cenderung terkesan sebagai manual teknik statis dan kurang organik dalam mengalirkan dramatisasi keruntuhan sistemik secara langsung.",
+   "name": "Blueprint",
+   "category": "Graphic & Type"
+  }
+ ],
+ "pick": "circuit-board",
+ "fallbacks": [
+  "iso-infographic",
+  "blueprint"
+ ],
+ "model": "omniroute/agy/gemini-3.8-flash-tiered",
+ "catalog": {
+  "lib": "/home/rohadi/lemo-opuscar",
+  "count": 66
+ },
+ "pick_name": "Circuit Board"
+}

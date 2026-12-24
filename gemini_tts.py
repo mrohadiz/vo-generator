@@ -52,6 +52,13 @@ VOICES = [
 DEFAULT_VOICE = VOICES[0]["id"]
 DEFAULT_STYLE = "Rich, unhurried storytelling narration in Indonesian, warm and natural."
 
+# Pilihan gaya siap pakai (tampil sebagai daftar pilihan di UI; teks aslinya tetap bisa diketik bebas).
+STYLES = [
+    {"id": "storytelling", "label": "Storytelling hangat (default)", "text": DEFAULT_STYLE},
+    {"id": "podcast", "label": "Podcast santai (ngobrol ke satu teman)",
+     "text": "Casual Indonesian podcast host talking to one friend, conversational and curious, like telling a story over coffee; varied pacing with natural emphasis, small pauses for thought, not an announcer."},
+]
+
 # Emosi ([emosi X] / baris teater) -> arahan gaya bahasa Inggris untuk speechMetadata.style
 EMOTION_STYLE = {
     "netral": "",

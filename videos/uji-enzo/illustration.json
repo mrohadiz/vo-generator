@@ -1,0 +1,115 @@
+{
+ "vocab": "cartoon-1",
+ "fingerprint": "c9123584e6af73d3",
+ "cast": [
+  "Narator"
+ ],
+ "plans": [
+  {
+   "beat": 1,
+   "setting": "pabrik_chip",
+   "props": [
+    "layar_grafik",
+    "wafer"
+   ],
+   "cast": [
+    {
+     "id": "Narator",
+     "pose": "berdiri_membelakang",
+     "expr": "tenang",
+     "x": 50.0
+    }
+   ],
+   "light": "bulan",
+   "camera": {
+    "shot": "wide",
+    "push": "none"
+   },
+   "note": "Ruang pabrik ASML yang megah dengan mesin litografi berkilau di tengah cahaya layar grafik, menampilkan kompleksitas dan kekuatan sistem yang sebenarnya rapuh.",
+   "name": "Bayang Biru",
+   "start": 0.0,
+   "end": 26.12
+  },
+  {
+   "beat": 2,
+   "setting": "ruang_server",
+   "props": [
+    "rak_server",
+    "layar_grafik"
+   ],
+   "cast": [
+    {
+     "id": "Narator",
+     "pose": "menatap_jendela",
+     "expr": "hampa",
+     "x": 66.0
+    }
+   ],
+   "light": "bulan",
+   "camera": {
+    "shot": "medium",
+    "push": "in"
+   },
+   "note": "Rak-rak server menjulang di kegelapan dengan lampu indikator menyala, mengkomunikasikan ketergantungan pada satu titik pusat.",
+   "name": "Titik Mati",
+   "start": 26.12,
+   "end": 35.42
+  },
+  {
+   "beat": 3,
+   "setting": "kantor_korporat",
+   "props": [
+    "layar_grafik"
+   ],
+   "cast": [
+    {
+     "id": "Narator",
+     "pose": "duduk_menunduk",
+     "expr": "pasrah",
+     "x": 34.0
+    }
+   ],
+   "light": "neon_jalan",
+   "camera": {
+    "shot": "close",
+    "push": "in"
+   },
+   "note": "Narator di kantor korporat gelap dengan neon jalan magenta menembus jendela kaca, mencerminkan tegang geopolitik dan ketidakpastian sistem.",
+   "name": "Titik Mati",
+   "start": 35.42,
+   "end": 58.84
+  },
+  {
+   "beat": 4,
+   "setting": "bukit_bintang",
+   "props": [],
+   "cast": [
+    {
+     "id": "Narator",
+     "pose": "berdiri_membelakang",
+     "expr": "tenang",
+     "x": 50.0
+    }
+   ],
+   "light": "bulan",
+   "camera": {
+    "shot": "wide",
+    "push": "out"
+   },
+   "note": "Narator berdiri menyendiri di bukit malam di bawah cahaya bulan, siluet manusia melawan langit berbintang — gambaran solitude dan kepastian runtuhnya sistem.",
+   "name": "Runtuh Sistem",
+   "start": 58.84,
+   "end": 80.0
+  }
+ ],
+ "info": {
+  "mode": "ai",
+  "model": "omniroute/auto/best-chat",
+  "note": "",
+  "cache": "baru",
+  "fixes": [
+   "denyut 1: light 'layar_grafik' di luar kosakata -> bulan",
+   "denyut 2: light 'layar_grafik' di luar kosakata -> bulan"
+  ]
+ }
+}

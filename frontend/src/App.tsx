@@ -17,6 +17,7 @@ import type {
   EngineId,
   Mode,
   SceneDraft,
+  StyleRecommendation,
   SynthesizeResult,
   TheaterScene,
   VoiceRecommendation,
@@ -30,6 +31,7 @@ import { TheaterPanel } from './components/TheaterPanel';
 import { EnginePanel } from './components/EnginePanel';
 import { ResultPanel } from './components/ResultPanel';
 import { RecommendPanel } from './components/RecommendPanel';
+import { StylePanel } from './components/StylePanel';
 import { QueuePanel } from './components/QueuePanel';
 import { HistoryPanel } from './components/HistoryPanel';
 import { Notice } from './components/ui';
@@ -107,6 +109,9 @@ export default function App() {
   const [recommendation, setRecommendation] = useState<VoiceRecommendation | null>(null);
   const [recommending, setRecommending] = useState(false);
   const [recommendError, setRecommendError] = useState<string | null>(null);
+  const [styleRec, setStyleRec] = useState<StyleRecommendation | null>(null);
+  const [styleLoading, setStyleLoading] = useState(false);
+  const [styleError, setStyleError] = useState<string | null>(null);
   const [etaText, setEtaText] = useState('');
   const etaTimer = useRef<number | null>(null);
   const [fetchingUrl, setFetchingUrl] = useState(false);
@@ -213,6 +218,8 @@ export default function App() {
   useEffect(() => {
     setRecommendation(null);
     setRecommendError(null);
+    setStyleRec(null);
+    setStyleError(null);
   }, [mode]);
 
   const handleRecommend = useCallback(async () => {
@@ -229,6 +236,22 @@ export default function App() {
       setRecommendError((e as Error).message);
     } finally {
       setRecommending(false);
+    }
+  }, [narrativeText]);
+
+  const handleStyleRecommend = useCallback(async () => {
+    if (!narrativeText.trim()) {
+      setFlash({ tone: 'warning', text: 'Isi dan bersihkan naskah dulu sebelum analisa gaya.' });
+      return;
+    }
+    setStyleLoading(true);
+    setStyleError(null);
+    try {
+      setStyleRec(await api.recommendStyle(narrativeText, true));
+    } catch (e) {
+      setStyleError((e as Error).message);
+    } finally {
+      setStyleLoading(false);
     }
   }, [narrativeText]);
 
@@ -592,6 +615,14 @@ export default function App() {
           disabled={!narrativeText.trim()}
           onRecommend={() => void handleRecommend()}
           onApply={applyRecommendation}
+        />
+
+        <StylePanel
+          rec={styleRec}
+          loading={styleLoading}
+          error={styleError}
+          disabled={!narrativeText.trim()}
+          onRecommend={() => void handleStyleRecommend()}
         />
 
         <ResultPanel

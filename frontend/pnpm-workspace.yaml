@@ -1,2 +1,6 @@
 packages:
   - 'vendor/*'
+
+# pnpm 10+ membaca setelan ini dari sini, bukan dari package.json.
+allowBuilds:
+  esbuild: true
