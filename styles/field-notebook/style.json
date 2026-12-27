@@ -1,0 +1,19 @@
+{
+ "slug": "field-notebook",
+ "num": "78",
+ "en": "Field Notes Notebook",
+ "cn": "复古工程手记",
+ "category_en": "Graphic & Type",
+ "category_cn": "图形与排版",
+ "film": "Field Notes: Calm Security",
+ "line": "A retro engineering field-notebook style for personal technical explainers: cream paper, monochrome pencil sketches, diagrams that follow the narration, and one warm amber accent per scene; suited for security explainers, system architecture, and engineering decisions from a practitioner's perspective, not fiction or generic product promos.",
+ "line_cn": "复古工程手记风格，用于个人技术讲解：米白纸面、单色铅笔草图、随旁白展开的图示，每幕只用一个暖琥珀强调色；适合安全讲解、系统架构与工程决策，不适合虚构故事或通用产品宣传。",
+ "uses": [
+  "Security explainers",
+  "System architecture",
+  "Engineering decisions",
+  "Tech explainers"
+ ],
+ "frame_sec": 12.0,
+ "dur": 0
+}
