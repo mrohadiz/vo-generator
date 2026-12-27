@@ -14,6 +14,10 @@ export function EnginePanel({
   onSpeedChange,
   style,
   onStyleChange,
+  pocketTemp,
+  onPocketTempChange,
+  pocketDecodeSteps,
+  onPocketDecodeStepsChange,
   onGenerate,
   onGenerateDirect,
   busy,
@@ -30,6 +34,10 @@ export function EnginePanel({
   onSpeedChange: (v: number) => void;
   style: string;
   onStyleChange: (v: string) => void;
+  pocketTemp: number;
+  onPocketTempChange: (v: number) => void;
+  pocketDecodeSteps: number;
+  onPocketDecodeStepsChange: (v: number) => void;
   onGenerate: () => void;
   onGenerateDirect: () => void;
   busy: boolean;
@@ -115,6 +123,38 @@ export function EnginePanel({
               onChange={(e) => onSpeedChange(Number(e.target.value))}
             />
           </Field>
+        ) : null}
+
+        {engineId === 'pocket_tts' ? (
+          <div className="fn-stack" style={{ gap: 'var(--fn-space-2)' }}>
+            <Field label={`Temperature: ${pocketTemp.toFixed(1)}`} htmlFor="pocket-temp-range">
+              <input
+                id="pocket-temp-range"
+                className="fn-range"
+                type="range"
+                min={0.1}
+                max={1.2}
+                step={0.1}
+                value={pocketTemp}
+                onChange={(e) => onPocketTempChange(Number(e.target.value))}
+              />
+            </Field>
+            <Field label={`Decode steps: ${pocketDecodeSteps}`} htmlFor="pocket-steps-range">
+              <input
+                id="pocket-steps-range"
+                className="fn-range"
+                type="range"
+                min={1}
+                max={5}
+                step={1}
+                value={pocketDecodeSteps}
+                onChange={(e) => onPocketDecodeStepsChange(Number(e.target.value))}
+              />
+            </Field>
+            <p className="fn-meta" style={{ margin: 0 }}>
+              Temperature rendah stabil tetapi datar, tinggi lebih hidup tetapi risiko artefak.
+            </p>
+          </div>
         ) : null}
 
         <Field label="Suara" htmlFor="voice-select" hint="Dengarkan contoh sebelum menambahkan ke antrian.">

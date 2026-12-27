@@ -56,8 +56,65 @@ export default function App() {
   const [voiceId, setVoiceId] = useState('M1');
   const [speed, setSpeed] = useState(1);
   const [style, setStyle] = useState('');
+  const [pocketTemp, setPocketTemp] = useState<number>(() => {
+    try {
+      const saved = window.localStorage.getItem('pocket_tts_temp');
+      const n = saved !== null ? Number(saved) : NaN;
+      return Number.isFinite(n) ? Math.min(1.2, Math.max(0.1, n)) : 0.3;
+    } catch {
+      return 0.3;
+    }
+  });
+  const [pocketDecodeSteps, setPocketDecodeSteps] = useState<number>(() => {
+    try {
+      const saved = window.localStorage.getItem('pocket_tts_decode_steps');
+      const n = saved !== null ? Number(saved) : NaN;
+      return Number.isFinite(n) ? Math.min(5, Math.max(1, Math.round(n))) : 1;
+    } catch {
+      return 1;
+    }
+  });
 
   const engine = useMemo(() => engines.find((e) => e.id === engineId), [engines, engineId]);
+
+  useEffect(() => {
+    const pocket = engines.find((e) => e.id === 'pocket_tts');
+    if (!pocket) return;
+    try {
+      if (window.localStorage.getItem('pocket_tts_temp') === null && typeof pocket.default_temp === 'number') {
+        setPocketTemp(pocket.default_temp);
+      }
+      if (
+        window.localStorage.getItem('pocket_tts_decode_steps') === null &&
+        typeof pocket.default_decode_steps === 'number'
+      ) {
+        setPocketDecodeSteps(pocket.default_decode_steps);
+      }
+    } catch {
+      if (typeof pocket.default_temp === 'number') setPocketTemp(pocket.default_temp);
+      if (typeof pocket.default_decode_steps === 'number') setPocketDecodeSteps(pocket.default_decode_steps);
+    }
+  }, [engines]);
+
+  const handlePocketTempChange = useCallback((v: number) => {
+    const clamped = Math.round(Math.min(1.2, Math.max(0.1, v)) * 10) / 10;
+    setPocketTemp(clamped);
+    try {
+      window.localStorage.setItem('pocket_tts_temp', String(clamped));
+    } catch {
+      /* abaikan bila penyimpanan lokal tidak tersedia */
+    }
+  }, []);
+
+  const handlePocketDecodeStepsChange = useCallback((v: number) => {
+    const clamped = Math.min(5, Math.max(1, Math.round(v)));
+    setPocketDecodeSteps(clamped);
+    try {
+      window.localStorage.setItem('pocket_tts_decode_steps', String(clamped));
+    } catch {
+      /* abaikan bila penyimpanan lokal tidak tersedia */
+    }
+  }, []);
 
   useEffect(() => {
     if (!engine) return;
@@ -350,7 +407,18 @@ export default function App() {
   /* ── Handler: generate ─────────────────────────────────────────────── */
 
   const buildJobs = useCallback((): Array<Record<string, unknown>> => {
-    const base = { title, engine: engineId, voice: voiceId, speed, style: style.trim() || undefined };
+    const pocketOpts =
+      engineId === 'pocket_tts'
+        ? { temperature: pocketTemp, decode_steps: pocketDecodeSteps }
+        : {};
+    const base = {
+      title,
+      engine: engineId,
+      voice: voiceId,
+      speed,
+      style: style.trim() || undefined,
+      ...pocketOpts,
+    };
     if (mode === 'single') {
       return [{ ...base, text: cleanedText }];
     }
@@ -358,7 +426,7 @@ export default function App() {
       return scenes.map((scene, i) => ({ ...base, text: scene.cleaned_text, scene: i + 1 }));
     }
     return theaterScenes.map((scene, i) => ({ title, lines: linePayload(scene), scene: i + 1 }));
-  }, [mode, title, engineId, voiceId, speed, style, cleanedText, scenes, theaterScenes, linePayload]);
+  }, [mode, title, engineId, voiceId, speed, style, pocketTemp, pocketDecodeSteps, cleanedText, scenes, theaterScenes, linePayload]);
 
   const validate = useCallback((): string | null => {
     if (mode === 'single' && !cleanedText.trim()) return 'Naskah belum dibersihkan atau kosong.';
@@ -596,6 +664,10 @@ export default function App() {
               onSpeedChange={setSpeed}
               style={style}
               onStyleChange={setStyle}
+              pocketTemp={pocketTemp}
+              onPocketTempChange={handlePocketTempChange}
+              pocketDecodeSteps={pocketDecodeSteps}
+              onPocketDecodeStepsChange={handlePocketDecodeStepsChange}
               onGenerate={handleEnqueue}
               onGenerateDirect={handleGenerateDirect}
               busy={busy}

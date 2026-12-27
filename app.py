@@ -45,6 +45,11 @@ POCKET_EOS_THRESHOLD = float(os.environ.get("POCKET_EOS_THRESHOLD", "-6.0"))
 # Suhu sampling Pocket-TTS. Kosong = ikut model (0,3). Lebih tinggi (mis. 0,45-0,6) = intonasi lebih
 # bervariasi/ekspresif, tetapi risiko artefak dan salah baca ikut naik. Set lewat env POCKET_TEMP.
 POCKET_TEMP = os.environ.get("POCKET_TEMP", "").strip()
+try:
+    POCKET_DEFAULT_TEMP = max(0.1, min(1.2, float(POCKET_TEMP))) if POCKET_TEMP else 0.3
+except ValueError:
+    POCKET_DEFAULT_TEMP = 0.3
+POCKET_DEFAULT_DECODE_STEPS = 1
 # Batas token per potongan. Default pustaka 50 (dipakai sebelum ini) menghasilkan potongan ~49 token;
 # pada model 6L Indonesia potongan sepanjang itu bisa melompati kata atau menyisipkan jeda hening panjang.
 # 40 memecah kalimat panjang di tanda baca tanpa menambah terlalu banyak titik sambung.
@@ -52,6 +57,7 @@ POCKET_MAX_TOKENS = max(16, int(os.environ.get("POCKET_MAX_TOKENS", "40")))
 pocket_model = None
 pocket_sr = 24000
 pocket_state_suara = {}
+_pocket_last_params = {"temp": None, "decode_steps": None}
 
 # --- Engine 2: Supertonic ---
 supertonic_tts = None
@@ -407,6 +413,8 @@ def api_options():
                 "description": "Kloning suara berbasis sampel file audio di folder suara-kloning/.",
                 "supports_preview": True,
                 "supports_speed": False,
+                "default_temp": POCKET_DEFAULT_TEMP,
+                "default_decode_steps": POCKET_DEFAULT_DECODE_STEPS,
                 "voices": [
                     {"id": v["id"], "name": v["name"], "filename": v["filename"]}
                     for v in pocket_voices
@@ -617,7 +625,7 @@ def _trim_edges(wav, sr, pad=0.04):
     return wav[a:b]
 
 
-def _synth_pocket(text, voice_id):
+def _synth_pocket(text, voice_id, temperature=None, decode_steps=None):
     m = load_pocket_tts()
     if m is None:
         raise RuntimeError("Gagal memuat Pocket-TTS: " + str(engine_status["pocket_tts"]["error"]))
@@ -633,6 +641,15 @@ def _synth_pocket(text, voice_id):
         pocket_state_suara[key] = m.get_state_for_audio_prompt(_pocket_reference(v_path))
     st = pocket_state_suara[key]
 
+    temp = POCKET_DEFAULT_TEMP if temperature is None else max(0.1, min(1.2, float(temperature)))
+    steps = POCKET_DEFAULT_DECODE_STEPS if decode_steps is None else max(1, min(5, int(decode_steps)))
+    # TTSModel._run_flow_lm membaca self.temp & self.sampler_decode_steps saat inferensi,
+    # jadi cukup ubah atribut per job (dipulihkan di finally) tanpa memuat ulang bobot model.
+    if _pocket_last_params["temp"] != temp or _pocket_last_params["decode_steps"] != steps:
+        print(f"🎭 Pocket-TTS params: temperature={temp:.1f}, decode_steps={steps}", flush=True)
+        _pocket_last_params["temp"] = temp
+        _pocket_last_params["decode_steps"] = steps
+
     # Model Indonesia tak bisa membaca Inggris/angka: pakai ejaan lisan Indonesia
     text = cleaner.spell_numbers_id(text)
     text = cleaner.respell_loanwords(text)
@@ -644,11 +661,16 @@ def _synth_pocket(text, voice_id):
     # Memotong per 90 karakter di sini membuat prosodi reset di tiap potongan dan
     # menambah jeda buatan -> audio terdengar putus-putus. Batas token 40 menjaga
     # kalimat panjang tetap terpecah di tanda baca sehingga kata tidak terlewat.
+    prev_temp, prev_steps = m.temp, m.sampler_decode_steps
     tmp = f"/tmp/pocket_{os.getpid()}.wav"
     try:
+        m.temp = temp
+        m.sampler_decode_steps = steps
         stream_audio_chunks(tmp, m.generate_audio_stream(st, text, max_tokens=POCKET_MAX_TOKENS), pocket_sr)
         wav, _ = sf.read(tmp)
     finally:
+        m.temp = prev_temp
+        m.sampler_decode_steps = prev_steps
         if os.path.exists(tmp):
             os.remove(tmp)
     wav = _trim_edges(wav, pocket_sr)
@@ -680,7 +702,8 @@ def _change_speed(wav, factor):
         return np.interp(np.linspace(0, len(wav) - 1, n), np.arange(len(wav)), wav).astype(np.float32)
 
 
-def synthesize_text(engine, cleaned, voice_id, speed, emotion="netral", style=None, pitch=0.0):
+def synthesize_text(engine, cleaned, voice_id, speed, emotion="netral", style=None, pitch=0.0,
+                    temperature=None, decode_steps=None):
     """
     Sintesis teks bersih -> (wav float, sample_rate). Penanda [jeda N] menjadi hening
     (kecuali Supertonic: default diabaikan); [emosi X] mengatur tempo baca (Supertonic).
@@ -710,7 +733,7 @@ def synthesize_text(engine, cleaned, voice_id, speed, emotion="netral", style=No
             wav, sr_new = _synth_supertonic(val, voice_id, speed * EMOTION_SPEED.get(emotion, 1.0))
             wav = _pitch_shift(wav, sr_new, pitch)
         elif engine == "pocket_tts":
-            wav, sr_new = _synth_pocket(val, voice_id)
+            wav, sr_new = _synth_pocket(val, voice_id, temperature=temperature, decode_steps=decode_steps)
             wav = _change_speed(wav, speed * EMOTION_SPEED.get(emotion, 1.0))
             wav = _pitch_shift(wav, sr_new, pitch)
         elif engine in ("gemini_tts", "gemini_gw"):
@@ -1061,6 +1084,21 @@ def _synthesize_payload(data):
         pitch = max(-6.0, min(8.0, float(data.get("pitch", 0.0) or 0.0)))
     except (TypeError, ValueError):
         pitch = 0.0
+    temperature = None
+    decode_steps = None
+    if engine == "pocket_tts":
+        raw_temp = data.get("temperature")
+        if raw_temp is not None and raw_temp != "":
+            try:
+                temperature = max(0.1, min(1.2, float(raw_temp)))
+            except (TypeError, ValueError):
+                temperature = None
+        raw_steps = data.get("decode_steps")
+        if raw_steps is not None and raw_steps != "":
+            try:
+                decode_steps = max(1, min(5, int(raw_steps)))
+            except (TypeError, ValueError):
+                decode_steps = None
 
     lines = data.get("lines")
     if isinstance(lines, list) and lines:
@@ -1102,7 +1140,10 @@ def _synthesize_payload(data):
         if lines:
             wav, sr, warns = synthesize_lines(lines)
         else:
-            (wav, sr), warns = synthesize_text(engine, cleaned, voice_id, speed, style=style, pitch=pitch), []
+            (wav, sr), warns = synthesize_text(
+                engine, cleaned, voice_id, speed, style=style, pitch=pitch,
+                temperature=temperature, decode_steps=decode_steps,
+            ), []
 
     sf.write(out_path, wav, sr)
     duration_sec = len(wav) / sr

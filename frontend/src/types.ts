@@ -18,6 +18,8 @@ export interface Engine {
   supports_speed: boolean;
   supports_style?: boolean;
   	default_style?: string;
+  default_temp?: number;
+  default_decode_steps?: number;
   styles?: { id: string; label: string; text: string }[];
   voices: Voice[];
 }
