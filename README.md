@@ -213,6 +213,8 @@ manual di `videos/bayangan-masa-lalu`. Aset dan hasil render tidak ikut git.
 
 ## Struktur proyek
 
+Dokumentasi keputusan arsitektur & tata kelola: [`docs/adr/`](docs/adr/) dan [`docs/governance.md`](docs/governance.md).
+
 ```
 app.py               Flask: API, penyajian SPA, pemuatan mesin, sintesis, antrian, ZIP, riwayat, hot reload
 cleaner.py           Pembersihan teks, segmentasi, penanda jeda/emosi, scene, kata Inggris, ekstraksi artikel

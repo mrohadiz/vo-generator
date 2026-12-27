@@ -60,6 +60,7 @@ videos/*-concat.txt
 .agents/
 .claude/
 skills-lock.json
+graphify-out/
 
 # cache contoh visual gaya (dibuat ulang oleh /api/style_thumb)
 static/style-thumbs/
