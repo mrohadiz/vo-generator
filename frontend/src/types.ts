@@ -153,6 +153,18 @@ export interface StyleRecommendation {
   fallbacks: string[];
   model: string;
   catalog: { lib: string; count: number };
+  /** Metadata sumber bila analisa berasal dari project di Riwayat produksi. */
+  source?: StyleSource;
+}
+
+export interface StyleSource {
+  kind: 'info_scenes' | 'info_text' | 'srt';
+  folder: string;
+  title: string;
+  engine: string;
+  voice: string;
+  voices: Record<string, string>;
+  scene_count: number;
 }
 
 /** Job render pratinjau gaya (/api/render_style). Status: queued | running | done | error. */

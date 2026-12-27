@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, StatusChip } from '@fieldnote-ui/ui';
 import { api } from '../api';
-import type { StyleRecommendation, StyleRenderJob } from '../types';
+import type { HistoryFolder, StyleRecommendation, StyleRenderJob } from '../types';
 import { Card, Notice } from './ui';
 
 /** Still satu gaya; bila gagal dimuat, tampilkan catatan kecil alih-alih gambar rusak. */
@@ -42,12 +42,18 @@ export function StylePanel({
   loading,
   error,
   disabled,
+  folders,
+  selectedFolder,
+  onSelectFolder,
   onRecommend,
 }: {
   rec: StyleRecommendation | null;
   loading: boolean;
   error: string | null;
   disabled: boolean;
+  folders: HistoryFolder[];
+  selectedFolder: string;
+  onSelectFolder: (folder: string) => void;
   onRecommend: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -124,22 +130,52 @@ export function StylePanel({
           onClick={onRecommend}
           disabled={loading || disabled}
         >
-          {loading ? 'Menganalisis…' : rec ? 'Analisis ulang' : 'Analisa naskah'}
+          {loading ? 'Menganalisis…' : rec ? 'Analisis ulang' : selectedFolder ? 'Analisa project' : 'Analisa naskah'}
         </Button>
       }
     >
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <label htmlFor="style-source" className="fn-meta">
+          Sumber analisa
+        </label>
+        <select
+          id="style-source"
+          className="fn-select"
+          style={{ width: 'auto', minWidth: '14rem', paddingBlock: '0.25rem' }}
+          value={selectedFolder}
+          onChange={(e) => onSelectFolder(e.target.value)}
+          disabled={loading}
+        >
+          <option value="">Naskah saat ini</option>
+          {folders.map((f) => (
+            <option key={f.folder} value={f.folder}>
+              {f.folder} ({f.count} berkas)
+            </option>
+          ))}
+        </select>
+      </div>
+
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
       {!rec && !loading ? (
         <p className="text-sm text-fn-text-secondary" style={{ margin: 0 }}>
           AI membaca naskah, mengenali subjek dan cara ia menjelaskan, lalu memilih satu gaya Lemo-Opuscar
           beserta dua cadangan — dipilih dari katalog gaya yang benar-benar terpasang, bukan dikarang.
-          {disabled ? ' Isi naskah dulu untuk memakai fitur ini.' : ''}
+          {disabled && !selectedFolder ? ' Isi naskah dulu atau pilih project dari Riwayat produksi.' : ''}
         </p>
       ) : null}
 
       {rec && pick ? (
         <div className="fn-stack" style={{ gap: 'var(--fn-space-3)' }}>
+          {rec.source ? (
+            <p className="fn-meta" style={{ margin: 0 }}>
+              Sumber: <strong>{rec.source.title || rec.source.folder}</strong> (<code>{rec.source.folder}</code>) ·{' '}
+              {rec.source.scene_count} scene
+              {rec.source.kind === 'srt' ? ' (SRT)' : rec.source.kind === 'info_text' ? ' (naskah tunggal)' : ''}
+              {rec.source.engine ? ` · ${rec.source.engine}` : ''}
+              {rec.source.voice ? ` · ${rec.source.voice}` : ''}
+            </p>
+          ) : null}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <StatusChip tone={autoPicked ? 'caution' : 'info'}>
               {autoPicked ? 'Aturan kata kunci' : 'Analisis AI'}

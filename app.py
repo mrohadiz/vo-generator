@@ -949,16 +949,129 @@ def api_recommend_voice():
         return jsonify({"ok": False, "message": str(e)}), 500
 
 
+def _read_srt_text(path: str) -> str:
+    """Ambil teks cue dari berkas SRT secara berurutan (tanpa nomor/timestamp/tag HTML)."""
+    raw = open(path, encoding="utf-8-sig", errors="replace").read()
+    blocks = re.split(r"\r?\n\s*\r?\n", raw.strip())
+    cues = []
+    ts_re = re.compile(r"^\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,.]\d{3}")
+    for block in blocks:
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        if lines[0].isdigit():
+            lines = lines[1:]
+        if lines and ts_re.match(lines[0]):
+            lines = lines[1:]
+        cue = re.sub(r"<[^>]+>", "", " ".join(lines)).strip()
+        if cue:
+            cues.append(cue)
+    return " ".join(cues)
+
+
+def _load_project_script(folder: str) -> dict:
+    """Baca naskah & metadata project dari output/<folder>/info.json (cadangan: berkas .srt)."""
+    import json
+    name = os.path.basename(folder.strip())
+    if not name or name in (".", ".."):
+        raise ValueError("Nama project tidak valid.")
+    base_real = os.path.realpath(OUTPUT_DIR)
+    proj_dir = os.path.realpath(os.path.join(OUTPUT_DIR, name))
+    if not proj_dir.startswith(base_real + os.sep) or not os.path.isdir(proj_dir):
+        raise ValueError(f"Project '{name}' tidak ditemukan di folder output.")
+
+    title, engine, voice, voices = name, "", "", {}
+    text, scene_count, source_type = "", 0, ""
+
+    info_path = os.path.join(proj_dir, "info.json")
+    if os.path.isfile(info_path):
+        try:
+            info = json.load(open(info_path, encoding="utf-8"))
+        except Exception:
+            info = {}
+        if isinstance(info, dict):
+            title = str(info.get("title") or name).strip() or name
+            engine = str(info.get("engine") or "").strip()
+            voice = str(info.get("voice") or "").strip()
+            if isinstance(info.get("voices"), dict):
+                voices = {str(k): str(v) for k, v in info["voices"].items()}
+            scenes = info.get("scenes")
+            if isinstance(scenes, dict) and scenes:
+                ordered = []
+                for k in sorted(scenes.keys()):
+                    val = str(scenes[k] or "").strip()
+                    if val:
+                        ordered.append(val)
+                if ordered:
+                    text = "\n\n".join(ordered)
+                    scene_count = len(ordered)
+                    source_type = "info_scenes"
+            if not text:
+                single = str(info.get("text") or "").strip()
+                if single:
+                    text = single
+                    scene_count = 1
+                    source_type = "info_text"
+
+    if not text:
+        srt_files = sorted(f for f in os.listdir(proj_dir) if f.lower().endswith(".srt"))
+        srt_texts = []
+        for fn in srt_files:
+            cue_text = _read_srt_text(os.path.join(proj_dir, fn))
+            if cue_text:
+                srt_texts.append(cue_text)
+        if srt_texts:
+            text = "\n\n".join(srt_texts)
+            scene_count = len(srt_texts)
+            source_type = "srt"
+
+    if not text:
+        raise ValueError(f"Project '{name}' tidak memiliki teks di info.json maupun berkas SRT.")
+
+    return {
+        "folder": name,
+        "title": title,
+        "engine": engine,
+        "voice": voice,
+        "voices": voices,
+        "scene_count": scene_count,
+        "source_type": source_type,
+        "text": text,
+    }
+
+
 @app.route("/api/recommend_style", methods=["POST"])
 def api_recommend_style():
-    """Rekomendasi gaya visual Lemo-Opuscar dari isi naskah (AI, cadangan kata kunci)."""
+    """Rekomendasi gaya visual Lemo-Opuscar dari isi naskah atau project VO (AI, cadangan kata kunci)."""
     from videopipe import stylepick
     data = request.get_json(silent=True) or {}
-    text = cleaner.clean_text(cleaner.strip_directives(str(data.get("text", ""))))
+    folder = str(data.get("folder") or "").strip()
+    source_meta = None
+    if folder:
+        try:
+            proj = _load_project_script(folder)
+        except ValueError as e:
+            return jsonify({"ok": False, "message": str(e)}), 400
+        raw_text = proj["text"]
+        source_meta = {
+            "kind": proj["source_type"],
+            "folder": proj["folder"],
+            "title": proj["title"],
+            "engine": proj["engine"],
+            "voice": proj["voice"],
+            "voices": proj["voices"],
+            "scene_count": proj["scene_count"],
+        }
+    else:
+        raw_text = str(data.get("text", ""))
+    text = cleaner.clean_text(cleaner.strip_directives(raw_text))
     if not text:
-        return jsonify({"ok": False, "message": "Naskah kosong; bersihkan teks dulu."}), 400
+        msg = f"Project '{folder}' tidak memiliki teks yang bisa dianalisa." if folder else "Naskah kosong; bersihkan teks dulu."
+        return jsonify({"ok": False, "message": msg}), 400
     try:
         rec = stylepick.recommend(text, use_ai=bool(data.get("use_ai", True)))
+        if source_meta:
+            rec["source"] = source_meta
         return jsonify({"ok": True, **rec})
     except stylepick.StyleError as e:
         return jsonify({"ok": False, "message": str(e)}), 400

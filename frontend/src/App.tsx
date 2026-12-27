@@ -174,6 +174,7 @@ export default function App() {
   const [styleRec, setStyleRec] = useState<StyleRecommendation | null>(null);
   const [styleLoading, setStyleLoading] = useState(false);
   const [styleError, setStyleError] = useState<string | null>(null);
+  const [styleFolder, setStyleFolder] = useState('');
   const [etaText, setEtaText] = useState('');
   const etaTimer = useRef<number | null>(null);
   const [fetchingUrl, setFetchingUrl] = useState(false);
@@ -302,20 +303,24 @@ export default function App() {
   }, [narrativeText]);
 
   const handleStyleRecommend = useCallback(async () => {
-    if (!narrativeText.trim()) {
+    if (!styleFolder && !narrativeText.trim()) {
       setFlash({ tone: 'warning', text: 'Isi dan bersihkan naskah dulu sebelum analisa gaya.' });
       return;
     }
     setStyleLoading(true);
     setStyleError(null);
     try {
-      setStyleRec(await api.recommendStyle(narrativeText, true));
+      setStyleRec(
+        styleFolder
+          ? await api.recommendStyle('', true, styleFolder)
+          : await api.recommendStyle(narrativeText, true),
+      );
     } catch (e) {
       setStyleError((e as Error).message);
     } finally {
       setStyleLoading(false);
     }
-  }, [narrativeText]);
+  }, [narrativeText, styleFolder]);
 
   const applyRecommendation = useCallback(
     (entry: { engine: string; voice: string; speed: number; style: string }) => {
@@ -712,7 +717,10 @@ export default function App() {
           rec={styleRec}
           loading={styleLoading}
           error={styleError}
-          disabled={!narrativeText.trim()}
+          disabled={!styleFolder && !narrativeText.trim()}
+          folders={history.folders}
+          selectedFolder={styleFolder}
+          onSelectFolder={setStyleFolder}
           onRecommend={() => void handleStyleRecommend()}
         />
 

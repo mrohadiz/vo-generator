@@ -87,9 +87,12 @@ export const api = {
   recommendVoice: (text: string, useAi = true) =>
     post<VoiceRecommendation>('/api/recommend_voice', { text, use_ai: useAi }),
 
-  /** Analisa narasi lalu pilih gaya visual Lemo-Opuscar (bisa makan waktu ±1 menit). */
-  recommendStyle: (text: string, useAi = true) =>
-    post<StyleRecommendation>('/api/recommend_style', { text, use_ai: useAi }),
+  /** Analisa narasi atau project VO lalu pilih gaya visual Lemo-Opuscar (bisa makan waktu ±1 menit). */
+  recommendStyle: (text: string, useAi = true, folder?: string) =>
+    post<StyleRecommendation>(
+      '/api/recommend_style',
+      folder ? { folder, use_ai: useAi } : { text, use_ai: useAi },
+    ),
 
   /** Mulai render pratinjau gaya; hasilnya dipantau lewat styleRenderStatus. */
   renderStyle: (slug: string) =>
