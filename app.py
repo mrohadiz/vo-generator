@@ -45,6 +45,10 @@ POCKET_EOS_THRESHOLD = float(os.environ.get("POCKET_EOS_THRESHOLD", "-6.0"))
 # Suhu sampling Pocket-TTS. Kosong = ikut model (0,3). Lebih tinggi (mis. 0,45-0,6) = intonasi lebih
 # bervariasi/ekspresif, tetapi risiko artefak dan salah baca ikut naik. Set lewat env POCKET_TEMP.
 POCKET_TEMP = os.environ.get("POCKET_TEMP", "").strip()
+# Batas token per potongan. Default pustaka 50 (dipakai sebelum ini) menghasilkan potongan ~49 token;
+# pada model 6L Indonesia potongan sepanjang itu bisa melompati kata atau menyisipkan jeda hening panjang.
+# 40 memecah kalimat panjang di tanda baca tanpa menambah terlalu banyak titik sambung.
+POCKET_MAX_TOKENS = max(16, int(os.environ.get("POCKET_MAX_TOKENS", "40")))
 pocket_model = None
 pocket_sr = 24000
 pocket_state_suara = {}
@@ -633,13 +637,16 @@ def _synth_pocket(text, voice_id):
     text = cleaner.spell_numbers_id(text)
     text = cleaner.respell_loanwords(text)
     text = text.replace('"', "").replace("“", "").replace("”", "")   # tanda kutip mengacaukan pembacaan Pocket-TTS
+    # Tokenizer model tidak punya ':', ';', dan '!' (tertokenisasi <unk> lalu terdengar seperti suku kata asing).
+    text = text.replace(":", ",").replace(";", ",").replace("!", ".")
 
     # Biarkan Pocket-TTS memecah kalimat sendiri (split_into_best_sentences).
     # Memotong per 90 karakter di sini membuat prosodi reset di tiap potongan dan
-    # menambah jeda buatan -> audio terdengar putus-putus.
+    # menambah jeda buatan -> audio terdengar putus-putus. Batas token 40 menjaga
+    # kalimat panjang tetap terpecah di tanda baca sehingga kata tidak terlewat.
     tmp = f"/tmp/pocket_{os.getpid()}.wav"
     try:
-        stream_audio_chunks(tmp, m.generate_audio_stream(st, text), pocket_sr)
+        stream_audio_chunks(tmp, m.generate_audio_stream(st, text, max_tokens=POCKET_MAX_TOKENS), pocket_sr)
         wav, _ = sf.read(tmp)
     finally:
         if os.path.exists(tmp):

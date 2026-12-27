@@ -56,6 +56,7 @@ LOANWORD_RESPELL = {
     "view": "fiu", "views": "fiuz", "ai": "ei ai",
     "the": "de", "and": "en", "you": "yu", "your": "yor", "we": "wi", "with": "wit",
     "of": "ov", "to": "tu", "this": "dis", "that": "det", "my": "mai", "are": "ar",
+    "private": "praivet",
 }
 
 # Kata fungsi Inggris yang hampir tidak pernah muncul dalam teks Indonesia.
