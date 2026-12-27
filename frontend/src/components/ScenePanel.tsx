@@ -1,5 +1,5 @@
 import { Button } from '@fieldnote-ui/ui';
-import type { AnnotateInfo, SceneDraft } from '../types';
+import type { AnnotateInfo, SceneDraft, Voice } from '../types';
 import { Card, Empty, Field, Notice, Stat } from './ui';
 
 export function ScenePanel({
@@ -11,6 +11,9 @@ export function ScenePanel({
   onCleanScenes,
   cleaning,
   onSceneChange,
+  voices,
+  globalVoiceId,
+  onSceneVoiceChange,
   onAnnotateScenes,
   annotating,
   annotateInfo,
@@ -26,6 +29,9 @@ export function ScenePanel({
   onCleanScenes: () => void;
   cleaning: boolean;
   onSceneChange: (index: number, text: string) => void;
+  voices: Voice[];
+  globalVoiceId: string;
+  onSceneVoiceChange: (index: number, voice: string) => void;
   onAnnotateScenes: () => void;
   annotating: boolean;
   annotateInfo: AnnotateInfo | null;
@@ -33,6 +39,7 @@ export function ScenePanel({
   busy: boolean;
   error: string | null;
 }) {
+  const globalVoiceLabel = (voices.find((v) => v.id === globalVoiceId)?.name ?? globalVoiceId) || 'default';
   return (
     <div className="fn-stack">
       <Card title="1. Naskah dengan scene">
@@ -94,13 +101,31 @@ export function ScenePanel({
               </Notice>
             ) : null}
 
-            {scenes.map((scene, i) => (
+            {scenes.map((scene, i) => {
+              const selectedVoice = scene.voice && voices.some((v) => v.id === scene.voice) ? scene.voice : '';
+              return (
               <div key={scene.index} className="rounded-[var(--fn-radius-sm)] border border-fn-border bg-fn-surface p-3">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="fn-kicker">Scene {String(scene.index).padStart(2, '0')}</span>
-                  <span className="fn-meta">
-                    {scene.word_count} kata · {scene.estimated_duration}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      className="fn-select"
+                      style={{ width: 'auto', minWidth: '10rem', paddingBlock: '0.25rem' }}
+                      value={selectedVoice}
+                      onChange={(e) => onSceneVoiceChange(i, e.target.value)}
+                      aria-label={`Suara scene ${scene.index}`}
+                    >
+                      <option value="">Global ({globalVoiceLabel})</option>
+                      {voices.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.name}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="fn-meta">
+                      {scene.word_count} kata · {scene.estimated_duration}
+                    </span>
+                  </div>
                 </div>
                 <textarea
                   className="fn-textarea"
@@ -114,7 +139,8 @@ export function ScenePanel({
                   </div>
                 ) : null}
               </div>
-            ))}
+              );
+            })}
 
             <div className="fn-row">
               <Button onClick={onGenerate} disabled={busy}>

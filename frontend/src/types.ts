@@ -57,6 +57,8 @@ export interface SceneDraft {
   estimated_duration: string;
   english_words: string[];
   warnings: string[];
+  /** Suara khusus untuk scene ini; kosong/undefined berarti mengikuti suara global. */
+  voice?: string;
 }
 
 export interface AnnotateInfo {

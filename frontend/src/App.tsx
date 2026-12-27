@@ -121,6 +121,11 @@ export default function App() {
     if (!engine.voices.some((v) => v.id === voiceId)) {
       setVoiceId(engine.voices[0]?.id ?? '');
     }
+    setScenes((prev) =>
+      prev.some((s) => s.voice && !engine.voices.some((v) => v.id === s.voice))
+        ? prev.map((s) => (s.voice && !engine.voices.some((v) => v.id === s.voice) ? { ...s, voice: undefined } : s))
+        : prev,
+    );
   }, [engine, voiceId]);
 
   useEffect(() => {
@@ -423,10 +428,14 @@ export default function App() {
       return [{ ...base, text: cleanedText }];
     }
     if (mode === 'scene') {
-      return scenes.map((scene, i) => ({ ...base, text: scene.cleaned_text, scene: i + 1 }));
+      return scenes.map((scene, i) => {
+        const sceneVoice =
+          scene.voice && engine?.voices.some((v) => v.id === scene.voice) ? scene.voice : voiceId;
+        return { ...base, voice: sceneVoice, text: scene.cleaned_text, scene: i + 1 };
+      });
     }
     return theaterScenes.map((scene, i) => ({ title, lines: linePayload(scene), scene: i + 1 }));
-  }, [mode, title, engineId, voiceId, speed, style, pocketTemp, pocketDecodeSteps, cleanedText, scenes, theaterScenes, linePayload]);
+  }, [mode, title, engine, engineId, voiceId, speed, style, pocketTemp, pocketDecodeSteps, cleanedText, scenes, theaterScenes, linePayload]);
 
   const validate = useCallback((): string | null => {
     if (mode === 'single' && !cleanedText.trim()) return 'Naskah belum dibersihkan atau kosong.';
@@ -622,6 +631,13 @@ export default function App() {
                 cleaning={cleaningScenes}
                 onSceneChange={(index, text) =>
                   setScenes((prev) => prev.map((s, i) => (i === index ? { ...s, cleaned_text: text } : s)))
+                }
+                voices={engine?.voices ?? []}
+                globalVoiceId={voiceId}
+                onSceneVoiceChange={(index, voice) =>
+                  setScenes((prev) =>
+                    prev.map((s, i) => (i === index ? { ...s, voice: voice || undefined } : s)),
+                  )
                 }
                 onAnnotateScenes={handleAnnotateScenes}
                 annotating={annotatingScenes}

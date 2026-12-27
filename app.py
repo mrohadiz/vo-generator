@@ -775,6 +775,7 @@ def _record_info(folder, title, scene_no, text, engine, voice_id, lines=None):
         info.setdefault("lines", {})[f"{scene_no:02d}"] = lines
     if scene_no:
         info.setdefault("scenes", {})[f"{scene_no:02d}"] = text
+        info.setdefault("voices", {})[f"{scene_no:02d}"] = voice_id
     else:
         info["text"] = text
     with open(path, "w", encoding="utf-8") as f:
